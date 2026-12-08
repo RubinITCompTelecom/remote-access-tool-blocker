@@ -14,6 +14,11 @@ sitting in Downloads, or run from a USB stick.
 
 An optional second layer adds the tools' **websites** (download pages and web consoles) to ESET's web filter.
 
+**Cleaning up a PC that was already hit?** Run [SC-VirusCleaner](https://github.com/pupontech/SC-VirusCleaner)
+first. It finds the ScreenConnect the scammer installed, shows which relay server each copy calls home to, removes
+the ones you choose (moved to quarantine, never deleted), checks what else starts with Windows and writes a report.
+Then apply this blocker so remote-access tools cannot come back. The two are meant to be used together.
+
 ---
 
 ## What it does
