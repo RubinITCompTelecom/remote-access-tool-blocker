@@ -1,0 +1,162 @@
+{
+  "SchemaVersion": 2,
+  "Note": "The single list of steps the program-1 window can run. It only NAMES Block-The-Programs.ps1 and its arguments. Never put the tool's logic here or in the window. Schema: skills/script-gui/references/catalog.md in github.com/pupontech/Script-Gui-Architecture.",
+  "Tool": {
+    "Title": "Block the Remote-Access Programs",
+    "RequireAdmin": true,
+    "RunRootBase": "%ProgramData%\\RemoteAccessToolBlocker\\gui-runs",
+    "VersionFile": "VERSION",
+    "Footer": "Windows App Control. No antivirus needed. The website list for ESET is a separate program (folder 2).",
+    "Credit": "both",
+    "PowerWarning": true,
+    "KeepAwake": false,
+    "HelpFile": "How to use.html",
+    "HelpText": "How to use this tool",
+    "MoreText": "More",
+    "DoneText": "Finished.",
+    "LockedText": "The block is being changed. Closing now can leave this PC half changed. Wait for this step to finish."
+  },
+  "Modes": {
+    "Block": {
+      "Phase": "BLOCK", "RunRoot": "new",
+      "Label": "Block the programs",
+      "Description": "Stops AnyDesk, TeamViewer, ScreenConnect and about 50 other remote-access programs from starting on this PC, even renamed or run from Downloads or a USB stick. You choose TeamViewer, AnyDesk, RustDesk and Splashtop, then confirm."
+    },
+    "Status": {
+      "Phase": "STATUS", "RunRoot": "new",
+      "Label": "Show status and recent blocks - nothing is changed",
+      "Description": "Shows whether the block is installed, which tools it blocks, and what it blocked in the last 14 days."
+    },
+    "Test": {
+      "Phase": "TEST", "RunRoot": "new",
+      "Label": "Test mode - log only, block nothing",
+      "Description": "Installs the same rules in audit mode: Windows logs what WOULD be blocked and blocks nothing. Replaces the block if it is installed."
+    },
+    "Undo": {
+      "Phase": "UNDO", "RunRoot": "new",
+      "Label": "Undo - remove the block",
+      "Description": "Removes the program block from this PC after you confirm. Restart the PC afterwards to finish."
+    }
+  },
+  "Asks": {
+    "Choose": {
+      "Title": "Which tools to block",
+      "Message": "Ticked = blocked on this PC. Untick a tool the customer really uses for their own IT support.\r\n\r\nScreenConnect and about 50 other remote-access tools are always blocked.\r\nNothing changes until you confirm in the next box.",
+      "Checks": [
+        { "Key": "TeamViewer", "Text": "TeamViewer", "Checked": true },
+        { "Key": "AnyDesk", "Text": "AnyDesk", "Checked": true },
+        { "Key": "RustDesk", "Text": "RustDesk", "Checked": true },
+        { "Key": "Splashtop", "Text": "Splashtop - also blocks the Splashtop used for support. Connected through Splashtop? You lose this PC after it restarts.", "Checked": false }
+      ],
+      "Sets": "DoChange", "Default": false,
+      "AcceptText": "Continue", "RefuseText": "Cancel"
+    }
+  },
+  "Prompts": [
+    {
+      "Id": "ApplyBlock",
+      "Needles": ["Apply the block now? [y/N]"],
+      "Scripts": ["Block-The-Programs.ps1"],
+      "Title": "Apply the block",
+      "Message": "The remote-access programs listed above will be blocked on this PC.\r\nCopies that are already running keep running until they are closed.",
+      "DetailLines": 8,
+      "Buttons": [
+        { "Text": "Block", "Send": "y" },
+        { "Text": "Do not block", "Send": "n" }
+      ],
+      "Refuse": "n",
+      "Lock": true
+    },
+    {
+      "Id": "ApplyTest",
+      "Needles": ["Install test mode now? [y/N]"],
+      "Scripts": ["Block-The-Programs.ps1"],
+      "Title": "Install test mode",
+      "Message": "The rules will be installed in audit mode: nothing is blocked, Windows only logs what would be.\r\nIf the block is installed now, test mode replaces it.",
+      "DetailLines": 8,
+      "Buttons": [
+        { "Text": "Install test mode", "Send": "y" },
+        { "Text": "Cancel", "Send": "n" }
+      ],
+      "Refuse": "n",
+      "Lock": true
+    },
+    {
+      "Id": "ConfirmUndo",
+      "Needles": ["Remove the program block from this PC? [y/N]"],
+      "Scripts": ["Block-The-Programs.ps1"],
+      "Title": "Remove the block",
+      "Message": "The program block will be removed from this PC.\r\nRemote-access programs can start again after the PC restarts.",
+      "DetailLines": 4,
+      "Buttons": [
+        { "Text": "Remove", "Send": "y" },
+        { "Text": "Keep the block", "Send": "n" }
+      ],
+      "Refuse": "n",
+      "Lock": true
+    }
+  ],
+  "Steps": [
+    {
+      "Id": "1", "Title": "Status and recent blocks", "Phases": ["STATUS"],
+      "Calls": [
+        { "Script": "Block-The-Programs.ps1", "Args": ["-Action", "Status"],
+          "OnNonZero": "Warn", "NonZeroText": "The status could not be read completely.",
+          "Capture": [ { "Var": "State", "Pattern": "^STATE: (.+)$" }, { "Var": "Log", "Pattern": "^LOG: (.+)$" } ] }
+      ]
+    },
+    {
+      "Id": "1", "Title": "Block the programs", "Destructive": true, "Phases": ["BLOCK"],
+      "Calls": [
+        { "Script": "Block-The-Programs.ps1",
+          "Args": ["-Action", "Block",
+                   { "When": ["Answer:TeamViewer"], "Args": ["-BlockTeamViewer"] },
+                   { "When": ["Answer:AnyDesk"], "Args": ["-BlockAnyDesk"] },
+                   { "When": ["Answer:Splashtop"], "Args": ["-BlockSplashtop"] },
+                   { "When": ["Answer:RustDesk"], "Args": ["-BlockRustDesk"] }],
+          "Ask": "Choose", "Prompts": ["ApplyBlock"], "When": ["Answer:DoChange"], "SkipText": "Cancelled. Nothing was changed.",
+          "OnNonZero": "Stop", "StopMessage": "The block was not installed. Read the lines above.",
+          "ExitCodes": { "10": { "Status": "Done", "Message": "Not installed - you declined. Nothing was changed.", "Counts": false } },
+          "Capture": [ { "Var": "Log", "Pattern": "^LOG: (.+)$" } ] }
+      ]
+    },
+    {
+      "Id": "1", "Title": "Install test mode", "Destructive": true, "Phases": ["TEST"],
+      "Calls": [
+        { "Script": "Block-The-Programs.ps1",
+          "Args": ["-Action", "Test",
+                   { "When": ["Answer:TeamViewer"], "Args": ["-BlockTeamViewer"] },
+                   { "When": ["Answer:AnyDesk"], "Args": ["-BlockAnyDesk"] },
+                   { "When": ["Answer:Splashtop"], "Args": ["-BlockSplashtop"] },
+                   { "When": ["Answer:RustDesk"], "Args": ["-BlockRustDesk"] }],
+          "Ask": "Choose", "Prompts": ["ApplyTest"], "When": ["Answer:DoChange"], "SkipText": "Cancelled. Nothing was changed.",
+          "OnNonZero": "Stop", "StopMessage": "Test mode was not installed. Read the lines above.",
+          "ExitCodes": { "10": { "Status": "Done", "Message": "Not installed - you declined. Nothing was changed.", "Counts": false } },
+          "Capture": [ { "Var": "Log", "Pattern": "^LOG: (.+)$" } ] }
+      ]
+    },
+    {
+      "Id": "1", "Title": "Remove the block", "Destructive": true, "Phases": ["UNDO"],
+      "Calls": [
+        { "Script": "Block-The-Programs.ps1", "Args": ["-Action", "Undo"],
+          "Prompts": ["ConfirmUndo"],
+          "OnNonZero": "Stop", "StopMessage": "The block may not have been removed. Read the lines above.",
+          "ExitCodes": { "10": { "Status": "Done", "Message": "Not removed - you declined. Nothing was changed.", "Counts": false } },
+          "Capture": [ { "Var": "Log", "Pattern": "^LOG: (.+)$" } ] }
+      ]
+    },
+    {
+      "Id": "2", "Title": "Status now", "Phases": ["BLOCK", "TEST", "UNDO"],
+      "Calls": [
+        { "Script": "Block-The-Programs.ps1", "Args": ["-Action", "Status"],
+          "OnNonZero": "Warn", "NonZeroText": "The status could not be read completely.",
+          "Capture": [ { "Var": "State", "Pattern": "^STATE: (.+)$" } ] }
+      ]
+    }
+  ],
+  "Results": [
+    { "Label": "Status", "Var": "State" },
+    { "Label": "Restart", "Text": "Restart the PC to finish removing the block.", "When": ["Phase:UNDO"] },
+    { "Label": "Log", "Path": "{Var:Log}" }
+  ]
+}

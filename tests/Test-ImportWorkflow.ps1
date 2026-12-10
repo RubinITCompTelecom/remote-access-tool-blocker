@@ -1,23 +1,21 @@
 param([string]$RepoRoot = (Split-Path $PSScriptRoot -Parent))
 $ErrorActionPreference = 'Stop'
 function Assert($ok, [string]$message) { if (-not $ok) { throw $message }; Write-Host "PASS: $message" }
-$p1 = Get-ChildItem "$RepoRoot/kits/1/Block-The-Programs.v*.ps1" | Select-Object -First 1
-$p2 = Get-ChildItem "$RepoRoot/kits/2/Block-The-Websites.v*.ps1" | Select-Object -First 1
-$p3 = Get-ChildItem "$RepoRoot/kits/windows-only/Remote-Tools-Block-Windows.v*.ps1" | Select-Object -First 1
-# all three windows must agree with each other and with $DefaultVariant (T1A1S0R1) in Build-RmmAppControl
-foreach ($p in $p1, $p2, $p3) {
-    $text = Get-Content -Raw $p.FullName
+# Both windows must agree with each other and with $DefaultVariant (T1A1S0R1) in Build-RmmAppControl.
+# The defaults now live in each window's gui\steps.json (the "Choose" Ask), not in WinForms code.
+foreach ($kit in '1', '2') {
+    $catalog = Get-Content -Raw (Join-Path $RepoRoot "kits/$kit/gui/steps.json") | ConvertFrom-Json
+    $checks = @($catalog.Asks.Choose.Checks)
     # scam-abused tools start blocked; Splashtop (often the shop's own support tool) starts allowed
     foreach ($name in 'TeamViewer', 'AnyDesk', 'RustDesk') {
-        Assert ($text -match ("New-Chk '" + $name + ''' \d+ \$true')) "$($p.Name): $name defaults ticked (blocked)"
+        Assert (@($checks | Where-Object { $_.Key -eq $name -and $_.Checked }).Count -eq 1) "kit $kit window: $name defaults ticked (blocked)"
     }
-    Assert ($text -match "New-Chk 'Splashtop' \d+ \`$false") "$($p.Name): Splashtop defaults unticked (allowed)"
+    Assert (@($checks | Where-Object { $_.Key -eq 'Splashtop' -and -not $_.Checked }).Count -eq 1) "kit $kit window: Splashtop defaults unticked (allowed)"
 }
-$websiteSource = Get-Content -Raw $p2.FullName
-Assert ($websiteSource.Contains("New-Btn 'Open list'")) 'third Open list button exists'
-Assert ($websiteSource.IndexOf('Start-Process notepad.exe -ArgumentList', $websiteSource.IndexOf('$btnDo.Add_Click')) -ge 0) 'BUILD opens the import list in Notepad'
+$engine = (Get-Item (Join-Path $RepoRoot 'kits/2/Block-The-Websites.ps1')).FullName
+$websiteSource = Get-Content -Raw $engine
 Assert ($websiteSource.Contains('Set-Clipboard -Value $UrlListFile')) 'website tool copies import path, not list contents'
-Assert ($websiteSource.IndexOf('Open-ListFolder $true', $websiteSource.IndexOf('$btnDo.Add_Click')) -lt $websiteSource.IndexOf('$instEset =')) 'folder opens before optional undo installation'
+Assert ($websiteSource.IndexOf('Open-ListFolder $true') -lt $websiteSource.IndexOf('$instEset =')) 'folder opens before optional undo installation'
 $work = Join-Path ([IO.Path]::GetTempPath()) ('blocker-test-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $work | Out-Null
 try {
@@ -38,52 +36,50 @@ try {
     }
     Assert ($entries.Count -eq @($entries | Sort-Object -Unique).Count) 'combined list deduplicated'
     if ($env:OS -eq 'Windows_NT') {
-        # Instantiate the actual window without showing or installing anything.
-        $guiCopy = Join-Path $work $p2.Name
-        $source = (Get-Content -Raw $p2.FullName).Replace('[void]$form.ShowDialog()', '# window suppressed by test')
-        [IO.File]::WriteAllText($guiCopy, $source)
-        . $guiCopy
-        $UrlOut = $out; $UrlListFile = Join-Path $out 'eset-blocked-urls.txt'
-        $script:opened = @()
-        function Start-Process { param($FilePath, $ArgumentList) $script:opened += [pscustomobject]@{ File = $FilePath; Arguments = $ArgumentList } }
-        function Find-Newest { param($pattern, $dir) if ($pattern -like 'Get-*') { return $gen }; if ($pattern -like 'Install-*') { return 'installer' } }
-        function Run-Script { param($path, $scriptArgs) if ($path -eq 'installer') { throw 'controlled installer failure' }; return 0 }
-        function Open-EsetAndGuide { }
-        # PerformClick on an unseen window may not dispatch; invoke the actual event body explicitly.
-        $tokens = $null; $errors = $null
-        $ast = [Management.Automation.Language.Parser]::ParseFile($guiCopy, [ref]$tokens, [ref]$errors)
-        $handler = $ast.Find({ param($n) $n -is [Management.Automation.Language.InvokeMemberExpressionAst] -and $n.Extent.Text.StartsWith('$btnDo.Add_Click(') }, $true)
-        $body = $handler.Arguments[0].ScriptBlock.Extent.Text
-        & ([scriptblock]::Create($body.Substring(1, $body.Length - 2)))
-        Assert ((Get-Clipboard -Raw).TrimEnd("`r", "`n") -eq $UrlListFile) 'clipboard contains exact import file path'
-        Assert (@($script:opened | Where-Object { $_.File -eq 'explorer.exe' -and $_.Arguments -eq ('/select,"' + $UrlListFile + '"') }).Count -gt 0) 'Explorer selects import file even when undo installer fails'
-        Assert (@($script:opened | Where-Object { $_.File -eq 'notepad.exe' -and $_.Arguments -eq ('"' + $UrlListFile + '"') }).Count -eq 1) 'Notepad opens the quoted import file path even when undo installer fails'
-        Assert ($btnDo.Enabled -and $btnFolder.Enabled) 'buttons re-enabled after installer failure'
-        # Invoke the real third-button event; opening must not rebuild or change the list.
-        function Run-Script { throw 'Open list must not run scripts or rebuild' }
-        $script:opened = @()
-        $before = (Get-FileHash -LiteralPath $UrlListFile).Hash
-        $openHandler = $ast.Find({ param($n) $n -is [Management.Automation.Language.InvokeMemberExpressionAst] -and $n.Extent.Text.StartsWith('$btnList.Add_Click(') }, $true)
-        Assert ($null -ne $openHandler) 'Open list button has a click handler'
-        $openBody = $openHandler.Arguments[0].ScriptBlock.Extent.Text
-        $openAction = [scriptblock]::Create($openBody.Substring(1, $openBody.Length - 2))
-        & $openAction
-        Assert (@($script:opened).Count -eq 1 -and $script:opened[0].File -eq 'notepad.exe' -and $script:opened[0].Arguments -eq ('"' + $UrlListFile + '"')) 'Open list opens the existing file in Notepad'
-        Assert ((Get-FileHash -LiteralPath $UrlListFile).Hash -eq $before) 'Open list leaves import bytes unchanged'
-        Busy $true
-        Assert (-not $btnList.Enabled) 'Open list disabled while BUILD is busy'
-        Busy $false
-        Assert ($btnList.Enabled) 'Open list re-enabled after BUILD'
-        # A status read can fail after generation (permissions, file replaced with a directory).
-        # Exercise the real Busy helper and real controls, not just the portable handler probe.
-        function Update-Status { throw 'controlled status refresh failure' }
-        & ([scriptblock]::Create($body.Substring(1, $body.Length - 2)))
-        Assert ($btnDo.Enabled -and $btnFolder.Enabled -and $btnList.Enabled) 'all real buttons recover after status refresh failure'
-        Assert ($log.Text -match 'controlled status refresh failure') 'status refresh error is visible in the real log'
-        Remove-Item -LiteralPath $UrlListFile
-        $script:opened = @(); $log.Clear()
-        & $openAction
-        Assert (@($script:opened).Count -eq 0 -and $log.Text -match 'BUILD') 'missing list gives BUILD guidance without launching Notepad'
-        $form.Dispose()
-    } else { Write-Host 'Windows UI/clipboard assertions deferred to Windows CI' }
+        # Run the REAL program-2 engine end to end in a standalone kit folder (the release layout):
+        # the generator beside it is a stub that calls the real one on the fixture (no download), the
+        # undo-tool installer fails on purpose, and Start-Process only records what would be opened.
+        $kitDir = Join-Path (Join-Path $work 'kit (1)') '2'
+        New-Item -ItemType Directory -Force $kitDir | Out-Null
+        Copy-Item -LiteralPath $engine -Destination $kitDir
+        Set-Content -LiteralPath (Join-Path $kitDir 'HOW-TO-IMPORT.txt') -Value 'fixture guide'
+        $stubGen = "param([string]`$OutDir, [string]`$ExcludeTool, [string]`$AllowDomain)`r`n" +
+            "& '$gen' -JsonPath '$fixture' -OutDir `$OutDir -ExcludeTool `$ExcludeTool -AllowDomain `$AllowDomain`r`nexit `$LASTEXITCODE`r`n"
+        [IO.File]::WriteAllText((Join-Path $kitDir 'Get-LolrmmUrlList.v2000-01-01.1.ps1'), $stubGen)
+        [IO.File]::WriteAllText((Join-Path $kitDir 'Install-ESET-Revert.v2000-01-01.1.ps1'), "Write-Host 'controlled installer failure'`r`nexit 1`r`n")
+        $opened = Join-Path $work 'opened.txt'
+        $wrapper = Join-Path $work 'run-engine.ps1'
+        [IO.File]::WriteAllText($wrapper, ("function Start-Process { param(`$FilePath, `$ArgumentList) Add-Content -LiteralPath '$opened' -Value (`$FilePath + '|' + `$ArgumentList) }`r`n" +
+            "& '" + (Join-Path $kitDir 'Block-The-Websites.ps1') + "' @args`r`nexit `$LASTEXITCODE`r`n"))
+        $home2 = Join-Path $work 'profile'
+        New-Item -ItemType Directory $home2 | Out-Null
+        $oldProfile = $env:USERPROFILE
+        try {
+            $env:USERPROFILE = $home2
+            $UrlListFile = Join-Path $home2 'LOLRMM-UrlList\latest\eset-blocked-urls.txt'
+            $engineOut = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $wrapper -Action Build -BlockTeamViewer -BlockAnyDesk -BlockRustDesk | Out-String
+            Assert ($LASTEXITCODE -eq 0) ('engine Build exits 0 even when the undo installer fails :: ' + $engineOut)
+            Assert (Test-Path -LiteralPath $UrlListFile) 'engine writes the import file under %USERPROFILE%'
+            Assert ($engineOut -match [regex]::Escape('LISTFILE: ' + $UrlListFile)) 'engine names the import file for the window'
+            $built = @(Get-Content -LiteralPath $UrlListFile)
+            Assert ($built -contains '*.anydesk.com') 'ticked AnyDesk: its website is on the list'
+            Assert ($built -notcontains '*.splashtop.com') 'unticked Splashtop: left off the list'
+            Assert ($engineOut -match 'controlled installer failure') 'undo installer failure stays visible'
+            Assert ((Get-Clipboard -Raw).TrimEnd("`r", "`n") -eq $UrlListFile) 'clipboard contains exact import file path'
+            $log = @(Get-Content -LiteralPath $opened)
+            Assert (@($log | Where-Object { $_ -eq ('explorer.exe|/select,"' + $UrlListFile + '"') }).Count -eq 1) 'Explorer selects import file even when undo installer fails'
+            Assert (@($log | Where-Object { $_ -eq ('notepad.exe|"' + $UrlListFile + '"') }).Count -eq 1) 'Notepad opens the quoted import file path'
+            Assert (@($log | Where-Object { $_ -like 'notepad.exe|*HOW-TO-IMPORT.txt"' }).Count -eq 1) 'the import guide is opened'
+            # Open list: opens the existing file, never rebuilds it.
+            $before = (Get-FileHash -LiteralPath $UrlListFile).Hash
+            Remove-Item -LiteralPath $opened
+            $null = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $wrapper -Action OpenList | Out-String
+            $log = @(Get-Content -LiteralPath $opened)
+            Assert ($LASTEXITCODE -eq 0 -and $log.Count -eq 1 -and $log[0] -eq ('notepad.exe|"' + $UrlListFile + '"')) 'Open list opens the existing file in Notepad'
+            Assert ((Get-FileHash -LiteralPath $UrlListFile).Hash -eq $before) 'Open list leaves import bytes unchanged'
+            Remove-Item -LiteralPath $UrlListFile, $opened
+            $missing = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $wrapper -Action OpenList | Out-String
+            Assert ($LASTEXITCODE -eq 2 -and -not (Test-Path -LiteralPath $opened) -and $missing -match 'No list has been built') 'missing list: exit 2, no Notepad, says to build first'
+        } finally { $env:USERPROFILE = $oldProfile }
+    } else { Write-Host 'Windows engine/clipboard assertions deferred to Windows CI' }
 } finally { Remove-Item -LiteralPath $work -Recurse -Force }
