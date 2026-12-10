@@ -10,6 +10,10 @@
   what is blocked and rebuilding moved to `docs/maintaining.md`; the "What gets blocked" section moved to
   `docs/how-it-works.md`.
 
+- The weekly lolrmm-watch workflow now finishes the job itself: after opening its pull request it runs CI, merges
+  when CI passes, and when the deny rules changed it bumps VERSION, adds a CHANGELOG entry, builds and checks the ZIP,
+  publishes the release and starts the mirror. New vendors still need a person to add them.
+
 Not yet checked: the rebuilt policy in Test mode on a PC.
 
 ## 2026.12.10.3 - Block is one click

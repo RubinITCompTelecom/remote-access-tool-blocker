@@ -161,8 +161,9 @@ or removed. Read the report: if a change you expected is missing, the name didn'
 - Never change `$PolicyGuid` (see [Configuration](#configuration)).
 
 The weekly `lolrmm-watch` workflow runs the same script without `-Force`. When LOLRMM itself changes, it opens a
-pull request, and that pull request's "Vendors that need a decision" list is where the last prompt above usually
-starts.
+pull request, runs CI on it and merges it; when the deny rules changed it also releases (see
+[how-it-works.md](how-it-works.md#keeping-up-with-catalogue-changes)). New vendors are never added to the block list
+automatically: the report's "Vendors that need a decision" list is where the last prompt above usually starts.
 
 ## Rebuilding the policy and the release ZIP
 

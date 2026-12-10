@@ -57,8 +57,8 @@ Choose **Undo** in the window and restart the PC. Without the kit, use Unblock R
   blocked (with prompts for an AI agent), rebuilding the policy and the release.
 - [Testing on a PC](docs/testing.md) and the [CHANGELOG](docs/CHANGELOG.md).
 
-The block list comes from [LOLRMM](https://lolrmm.io) (Apache-2.0); a weekly GitHub Action opens a pull request when
-it changes. See [`NOTICE`](NOTICE). The window is built on
+The block list comes from [LOLRMM](https://lolrmm.io) (Apache-2.0). Every Monday a GitHub Action checks it and, when
+the block rules change, rebuilds them, runs CI, merges and publishes a new release on its own. See [`NOTICE`](NOTICE). The window is built on
 [Script-Gui-Architecture](https://github.com/pupontech/Script-Gui-Architecture).
 
 Provided as is, without warranty. Not affiliated with Microsoft or any vendor named. Licensed under the Apache
