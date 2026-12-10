@@ -26,7 +26,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$ScriptVersion = '2026-10-11.3'
+$ScriptVersion = '2026-12-10.1'
 $PolicyGuid = '{2D13BFB7-4304-4847-9CDD-37820D3EE9B7}'      # must match Build-RmmAppControl
 # Do not change $PolicyGuid: PCs already carrying this policy are keyed to it, and a new GUID would
 # stack a second policy instead of replacing the installed one.
@@ -298,7 +298,11 @@ if ($Mode -in 'Enforce', 'Audit') {
     }
     if ($Mode -eq 'Audit') { Write-Log 'AUDIT mode: nothing is blocked. Start a listed tool, then run Status to see the "would be blocked" event.' }
     # make the undo tool available on this PC regardless of which kit installed the policy
-    try { Install-RevertTool } catch { Write-Log "Could not install the revert tool: $($_.Exception.Message)" }
+    # Run from the undo folder itself (the desktop "Block Remote Access" shortcut): the tool is already there,
+    # and re-installing it onto itself would only fail and leave a dated backup folder behind on every click.
+    $runningFromInstall = ((Resolve-Path -LiteralPath $ScriptRootHere).Path.TrimEnd([char]92) -ieq $InstallDir.TrimEnd([char]92))
+    if ($runningFromInstall) { Write-Log "Running from $InstallDir - the undo tool is already installed here." }
+    else { try { Install-RevertTool } catch { Write-Log "Could not install the revert tool: $($_.Exception.Message)" } }
 } elseif ($Mode -eq 'Remove') {
     Write-Log 'Removing policy ...'
     if (Test-Path -LiteralPath $ciTool) {

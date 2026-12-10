@@ -40,6 +40,22 @@ sitting in Downloads, or run from a USB stick.
 The last step shows the state: **PROTECTED**, **TEST MODE** or **NOT protected**, and which tools are blocked.
 Copies already running keep running until they are closed; new starts are blocked.
 
+### Block / Unblock shortcuts on the desktop
+
+Blocking also puts two shortcuts on the desktop, for every user of the PC:
+
+| Shortcut | What it does |
+|---|---|
+| **Block Remote Access** (padlock) | Puts the block back, with the same tick-box choices. No question: blocking is the safe side. |
+| **Unblock Remote Access** (yellow shield) | Warns that a caller asking for this is a scam, asks `[y/N]`, then removes the block through the undo tool (which backs it up first). Restart the PC to finish. |
+
+Both ask for administrator rights (they are marked *Run as administrator*). They run
+`C:\RemoteAccessToolBlocker\Remote-Access-Toggle.ps1`; that folder is locked so only Administrators and SYSTEM can
+change it, because an administrator runs these shortcuts elevated. The choices they put back are in
+`C:\RemoteAccessToolBlocker\choices.txt`. If the shortcuts cannot be created, the block is still installed and the
+last step says why; run Block again to retry. Undo in the window removes the block but leaves the shortcuts, so
+**Block Remote Access** can put it back. Test mode does not create them.
+
 The window's other choices:
 
 | Choice | What it does |
@@ -78,12 +94,14 @@ fallback.
 ### Undoing it later
 
 Applying the block installs the undo tool to `C:\RemoteAccessToolBlocker`, so the block can be removed later
-without the original kit, the network, or this repository:
+without the original kit, the network, or this repository. The desktop shortcuts use the same folder:
 
 ```
 C:\RemoteAccessToolBlocker\
-  Run-Revert.bat                          <- double-click this
+  Run-Revert.bat                          <- the undo tool (Unblock Remote Access on the desktop runs it too)
   Revert-RemoteAccessBlock-WinOnly.ps1    (App Control removal only)
+  Remote-Access-Toggle.ps1                (what the Block / Unblock desktop shortcuts run)
+  Install-RmmAppControl.v*.ps1, choices.txt   (used by Block Remote Access to put the block back)
   README.txt
   policy\                                 (the built policies, so it can put the block back)
   backups\                                (created by the first revert)
@@ -195,6 +213,7 @@ The repository's own tests need no administrator rights and change nothing on th
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File kit\tests\gui\Test-Gui.ps1        # the window kit: house rules, catalog, prompts, window load
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-GuiCallParity.ps1      # every mode against a stub engine: exact calls and answers
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-DesktopShortcuts.ps1   # Run-as-admin bit, folder lock check, Block/Unblock toggle on stubs
 ```
 
 ---
@@ -230,7 +249,7 @@ to brand the tool for your own shop:
 | Constant | File | Purpose |
 |---|---|---|
 | `$PolicyName` | `src/appcontrol/Build-RmmAppControl.v2026-10-11.3.ps1` | Friendly name written into every generated policy |
-| `$LogDirName` | `src/appcontrol/Install-RmmAppControl.v2026-10-11.3.ps1` | Folder created under `%ProgramData%` for the log file |
+| `$LogDirName` | `src/appcontrol/Install-RmmAppControl.v2026-12-10.1.ps1` | Folder created under `%ProgramData%` for the log file |
 
 **Do not change the policy GUID.** PCs that already carry this policy are keyed to it; a different GUID would
 install a second policy alongside the first instead of replacing it.
@@ -401,13 +420,13 @@ then restart. That removes the policy this project installed and nothing else.
 
 ```
 kit/               START-HERE.bat, the window (gui/), its engine Block-The-Programs.ps1, How to use.html,
-                   and the window kit's own tests (tests/gui/)
+                   the desktop Block / Unblock toggle (desktop/) and the window kit's own tests (tests/gui/)
 src/appcontrol/    Build- / Install- / Run-RmmAppControl (the App Control core)
 revert/            Run-Revert.bat + Revert-RemoteAccessBlock-WinOnly (the undo tool copied to the PC)
 policy/            the prebuilt policies: 32 toggle combinations + signers.csv (generated output)
 data/              lolrmm-baseline: the catalogue state the policy was last reviewed against
 build/             build-release.sh (the release ZIP) and Update-LolrmmBaseline.ps1 (the weekly watch)
-tests/             Test-GuiCallParity.ps1, verify-release-source.py
+tests/             Test-GuiCallParity.ps1, Test-DesktopShortcuts.ps1, verify-release-source.py
 docs/              how-it-works, testing, CHANGELOG, images
 ```
 

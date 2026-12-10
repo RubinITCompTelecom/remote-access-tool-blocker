@@ -6,7 +6,7 @@ import subprocess
 import zipfile
 
 # ZIP folders that map to a different repo folder
-PREFIXES = {'revert-docs/': 'revert/docs/', 'gui/': 'kit/gui/'}
+PREFIXES = {'revert-docs/': 'revert/docs/', 'gui/': 'kit/gui/', 'desktop/': 'kit/desktop/'}
 
 
 def source_for(name, tracked):

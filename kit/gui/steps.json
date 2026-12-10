@@ -21,7 +21,7 @@
       "Phase": "BLOCK",
       "RunRoot": "new",
       "Label": "Block the programs",
-      "Description": "Stops AnyDesk, TeamViewer, ScreenConnect and about 50 other remote-access programs from starting on this PC, even renamed or run from Downloads or a USB stick. You choose TeamViewer, AnyDesk, RustDesk and Splashtop, then confirm."
+      "Description": "Stops AnyDesk, TeamViewer, ScreenConnect and about 50 other remote-access programs from starting on this PC, even renamed or run from Downloads or a USB stick. You choose TeamViewer, AnyDesk, RustDesk and Splashtop, then confirm. Puts Block Remote Access and Unblock Remote Access shortcuts on the desktop."
     },
     "Status": {
       "Phase": "STATUS",
@@ -246,6 +246,10 @@
             {
               "Var": "Log",
               "Pattern": "^LOG: (.+)$"
+            },
+            {
+              "Var": "Desktop",
+              "Pattern": "^DESKTOP: (.+)$"
             }
           ],
           "Phases": [
@@ -378,6 +382,13 @@
     {
       "Label": "Status",
       "Var": "State"
+    },
+    {
+      "Label": "Desktop shortcuts",
+      "Var": "Desktop",
+      "When": [
+        "Phase:BLOCK"
+      ]
     },
     {
       "Label": "Restart",
