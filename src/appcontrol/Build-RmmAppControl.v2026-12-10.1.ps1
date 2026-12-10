@@ -54,7 +54,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$ScriptVersion = '2026-10-11.3'
+$ScriptVersion = '2026-12-10.1'
 $Url = 'https://lolrmm.io/api/rmm_tools.json'
 
 # Friendly name written into every generated policy, so an installed PC is self-describing.
@@ -106,6 +106,23 @@ $ToggleGroups = [ordered]@{
     ) }
 }
 $DefaultVariant = 'T1A1S0R1'
+# ALWAYS-ON OriginalFileName denies, a backup for the signer rules. A signer rule only matches a correctly signed
+# file; an unsigned or altered copy (signature broken) does not match it. OriginalFileName is read from the file's
+# own version resource, so renaming the file on disk does not get past it. ScreenConnect only: it is the tool most
+# used in support scams, and its client file names are its own. Names read from the ScreenConnect 25.4.20.9295
+# client MSI (2026-12-10). From 25.x ScreenConnect.ClientService.exe has no OriginalFileName (a native host), so
+# the .NET assemblies it loads are listed too; older builds' managed ClientService.exe carries its name.
+$MainFileNames = @(
+    'ScreenConnect.ClientService.exe', 'ScreenConnect.WindowsClient.exe', 'ScreenConnect.WindowsBackstageShell.exe',
+    'ScreenConnect.WindowsFileManager.exe', 'ScreenConnect.ClientService.dll', 'ScreenConnect.Client.dll',
+    'ScreenConnect.Core.dll', 'ScreenConnect.Windows.dll'
+)
+# Policy options removed from Microsoft's AllowAll template. 'Enabled:Revoked Expired As Unsigned' makes Windows
+# treat a file signed with a revoked or expired certificate as UNSIGNED, so a deny-signer rule no longer matches
+# it, and in an allow-all policy it runs. Old ScreenConnect builds signed with ConnectWise's revoked certificate
+# are a common scam tool, so the option must be off. This policy has no allow rules, so turning it off can only
+# block more of the denied vendors' files, never anything else.
+$RemoveOptions = @('Enabled:Revoked Expired As Unsigned')
 # Hard stop: never emit a rule whose certificate CN contains one of these, whatever the lists say.
 $NeverBlock = @('microsoft', 'windows', 'google', 'apple', 'eset', 'adobe', 'unity', 'oculus', 'symantec',
     'winrar', 'powersoftware', 'openvpn', 'simontatham', 'tuxera', 'mozilla', 'oracle', 'intelcorp', 'nvidia',
@@ -275,6 +292,11 @@ function New-Policy([bool]$audit, $ruleSet, [string]$variant, [string[]]$denyNam
     $root.SelectSingleNode('p:VersionEx', $nm).InnerText = $version
     $root.SelectSingleNode('p:PolicyID', $nm).InnerText = $PolicyGuid
     $root.SelectSingleNode('p:BasePolicyID', $nm).InnerText = $PolicyGuid
+    foreach ($opt in $RemoveOptions) {
+        foreach ($o in @($root.SelectNodes('p:Rules/p:Rule[p:Option]', $nm))) {
+            if ($o.SelectSingleNode('p:Option', $nm).InnerText -eq $opt) { [void]$o.ParentNode.RemoveChild($o) }
+        }
+    }
     if ($audit) {
         $r = $x.CreateElement('Rule', $ns); $o = $x.CreateElement('Option', $ns); $o.InnerText = 'Enabled:Audit Mode'
         [void]$r.AppendChild($o); [void]$root.SelectSingleNode('p:Rules', $nm).AppendChild($r)
@@ -328,7 +350,7 @@ for ($n = 0; $n -lt $variantCount; $n++) {
         $code += $letters[$b] + $bit; $on[$letters[$b]] = ($bit -eq 1)
     }
     $set = @($list | Where-Object { $_.Tier -notlike 'toggle-*' -or $on[$_.Tier.Substring(7)] })
-    $names = @($letters | Where-Object { $on[$_] } | ForEach-Object { @($ToggleGroups[$_].FileNames) } | Where-Object { $_ })
+    $names = @(@($MainFileNames) + @($letters | Where-Object { $on[$_] } | ForEach-Object { @($ToggleGroups[$_].FileNames) }) | Where-Object { $_ })
     foreach ($mode in 'Enforce', 'Audit') {
         $x = New-Policy ($mode -eq 'Audit') $set $code $names
         $xmlPath = Join-Path $varDir "RmmBlock-$mode-$code.xml"
@@ -360,6 +382,8 @@ $sum += "Catalogue : $($tools.Count) tools  SHA256 $sha"
 $sum += "Policy    : $PolicyGuid  version $version"
 $sum += "Rules     : $($list.Count) deny rules, $(@($list | Select-Object -ExpandProperty Publisher -Unique).Count) vendors, $($covered.Count) tools$(if ($IncludeOptional) { ' (incl. OPTIONAL vendors)' })"
 $sum += "Tools     : $($covered -join '; ')"
+$sum += "File names: $($MainFileNames -join '; ') (OriginalFileName, always blocked)"
+$sum += "Removed   : $($RemoveOptions -join '; ') (template option; a revoked or expired signature still matches the deny rules)"
 if ($ExcludeSigner.Count) { $sum += "Excluded  : $($ExcludeSigner -join ', ')" }
 $sum += "Toggles   : $(($letters | ForEach-Object { '{0}={1} ({2} rules)' -f $_, $ToggleGroups[$_].Name, @($list | Where-Object Tier -eq "toggle-$_").Count }) -join ', ')  default $DefaultVariant"
 $sum += "Install   : START-HERE (checkboxes) or Install-RmmAppControl -Mode Enforce -Variant T1A1S0R1"

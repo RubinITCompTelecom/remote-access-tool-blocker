@@ -44,6 +44,7 @@ The repository's own tests need no administrator rights and change nothing on th
 powershell -NoProfile -ExecutionPolicy Bypass -File kit\tests\gui\Test-Gui.ps1        # the window kit: house rules, catalog, prompts, window load
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-GuiCallParity.ps1      # every mode against a stub engine: exact calls and answers
 powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-DesktopShortcuts.ps1   # Run-as-admin bit, folder lock check, Block/Unblock on stubs
+powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-PolicyHardening.ps1    # every policy XML: revoked/expired option off, ScreenConnect file-name denies
 ```
 
 ## Configuration
@@ -53,7 +54,7 @@ nothing else to brand the tool for your shop:
 
 | Constant | File | Purpose |
 |---|---|---|
-| `$PolicyName` | `src/appcontrol/Build-RmmAppControl.v2026-10-11.3.ps1` | Name written into every generated policy |
+| `$PolicyName` | `src/appcontrol/Build-RmmAppControl.v2026-12-10.1.ps1` | Name written into every generated policy |
 | `$LogDirName` | `src/appcontrol/Install-RmmAppControl.v2026-12-10.1.ps1` | Folder under `%ProgramData%` for the log |
 
 Don't change the policy GUID. PCs that already have the policy are keyed to it, and a new GUID would install a
@@ -181,9 +182,9 @@ To rebuild the policies (Windows 10/11 Pro or Enterprise for the ConfigCI module
 
 ```powershell
 # from the repo root, in an elevated PowerShell. Without -OutDir it writes to src\appcontrol\policy, not policy\
-.\src\appcontrol\Build-RmmAppControl.v2026-10-11.3.ps1 -OutDir .\policy
-.\src\appcontrol\Build-RmmAppControl.v2026-10-11.3.ps1 -OutDir .\policy -IncludeOptional        # add school/enterprise vendors
-.\src\appcontrol\Build-RmmAppControl.v2026-10-11.3.ps1 -OutDir .\policy -ExcludeSigner "Vendor Name"
+.\src\appcontrol\Build-RmmAppControl.v2026-12-10.1.ps1 -OutDir .\policy
+.\src\appcontrol\Build-RmmAppControl.v2026-12-10.1.ps1 -OutDir .\policy -IncludeOptional        # add school/enterprise vendors
+.\src\appcontrol\Build-RmmAppControl.v2026-12-10.1.ps1 -OutDir .\policy -ExcludeSigner "Vendor Name"
 ```
 
 Then install the result with the console fallback:

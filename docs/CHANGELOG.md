@@ -1,3 +1,23 @@
+## 2026.12.10.5 - Old, revoked and unsigned ScreenConnect copies are blocked too
+
+- A file signed with an expired or revoked certificate was NOT blocked. Microsoft's AllowAll template, which the
+  policy is built on, has `Enabled:Revoked Expired As Unsigned` switched on: Windows then treats such a file as
+  unsigned, the deny-signer rule no longer matches, and the allow-all base lets it run. Old ScreenConnect builds
+  signed with ConnectWise's revoked certificate are a common scam tool. The build now removes that option from every
+  policy. There are no allow rules, so this can only block more of the denied vendors' files.
+- ScreenConnect is also blocked by file name (`OriginalFileName`, read from inside the file, so renaming it on disk
+  does not help), which catches an unsigned or altered copy that no signer rule matches: the three client `.exe`
+  files and the .NET assemblies the client service loads (8 names, from the 25.4.20.9295 client MSI). Always on, in
+  all 32 variants.
+- `Build-RmmAppControl` is now `v2026-12-10.1`. Rule set otherwise unchanged (same 140 signer rules, same
+  catalogue SHA256 499E6152...); rebuilt locally from that catalogue, with the UltraViewer and Xeox publisher rules
+  kept on the intermediate CA the CI runner chose.
+- New test `tests/Test-PolicyHardening.ps1` (in CI): every committed policy has the option off and all ScreenConnect
+  file-name denies referenced from the user-mode scenario.
+
+Not yet checked: a revoked-certificate ScreenConnect build and an unsigned renamed copy refused on a real PC. Use
+Test mode first (event 3076), then Block (event 3077).
+
 ## 2026.12.10.4 - LOLRMM catalogue update; shorter README
 
 - The block rules are rebuilt from the current LOLRMM catalogue (SHA256 499E6152..., was 87D366BB...), merged from

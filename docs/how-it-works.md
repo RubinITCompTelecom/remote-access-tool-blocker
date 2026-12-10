@@ -179,7 +179,33 @@ Roughly **55 tools across 52 vendors**, plus 126 always-on signer rules. The com
 `policy/signers.csv` (every rule) and `policy/skipped-signers.csv` (everything deliberately dropped, with a
 reason). `policy/summary.txt` carries the catalogue hash the build was made from.
 
-Not covered: unsigned tools, and the catalogue entries that publish no certificate bytes.
+Not covered: unsigned tools in general, and the catalogue entries that publish no certificate bytes. ScreenConnect is
+the exception, see below.
+
+### Expired, revoked, unsigned and renamed copies
+
+A common way around a publisher block is an **old build**: one signed with a certificate that has since expired or
+been revoked (ConnectWise revoked a ScreenConnect signing certificate, and scammers kept using builds
+signed with it). Two things close that:
+
+- **Expired or revoked signatures still match.** Microsoft's AllowAll template switches on
+  `Enabled:Revoked Expired As Unsigned`, which makes Windows treat such a file as *unsigned*. A deny-signer rule
+  then no longer matches it, and an allow-all policy lets it run. The build removes that option. The policy has no
+  allow rules, so this can only block more of the denied vendors' files, never anything else.
+- **ScreenConnect by file name.** An unsigned or altered copy (its signature broken) matches no signer rule, so
+  ScreenConnect's client files are also denied by `OriginalFileName`, which Windows reads from the file's own
+  version information; renaming the file on disk does not change it. Always on, in every variant:
+  `ScreenConnect.ClientService.exe`, `ScreenConnect.WindowsClient.exe`, `ScreenConnect.WindowsBackstageShell.exe`,
+  `ScreenConnect.WindowsFileManager.exe`, and the .NET assemblies the client service loads
+  (`ScreenConnect.ClientService.dll`, `ScreenConnect.Client.dll`, `ScreenConnect.Core.dll`,
+  `ScreenConnect.Windows.dll`; from version 25 the service `.exe` itself carries no OriginalFileName). Names read
+  from the ScreenConnect 25.4.20.9295 client MSI.
+
+What is still open: a copy whose version information was also edited, and unsigned copies of other vendors' tools.
+`tests/Test-PolicyHardening.ps1` checks every committed policy for both rules.
+
+**Not yet seen on a real PC:** a revoked-certificate ScreenConnect build and an unsigned renamed copy being refused
+(event 3077). The rules are checked in the XML and compiled; use Test mode first and look for event 3076.
 
 ## Installing
 

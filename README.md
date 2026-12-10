@@ -4,7 +4,8 @@
 
 Tech-support scammers get in by talking people into installing a real remote-support program: AnyDesk,
 TeamViewer, ScreenConnect, RustDesk and about fifty others. This stops those programs from starting on a Windows 10
-or 11 PC, even renamed or run from Downloads or a USB stick. It needs no antivirus.
+or 11 PC, even renamed, run from Downloads or a USB stick, or an old copy signed with an expired or revoked
+certificate. It needs no antivirus.
 
 Already hit? Clean up first with [SC-VirusCleaner](https://github.com/pupontech/SC-VirusCleaner), then block here.
 PC runs ESET? [remote-access-tool-blocker-eset](https://github.com/pupontech/remote-access-tool-blocker-eset) can
