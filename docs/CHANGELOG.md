@@ -1,3 +1,10 @@
+## 2026.12.10.3 - Block is one click
+
+- Block and Test mode no longer ask a second question. Pressing **Block** (or **Install test mode**) in the
+  tick-box dialog installs it; Cancel or closing the dialog changes nothing. Before, the dialog said Continue and
+  the engine then asked "Apply the block now? [y/N]", so Block took two clicks.
+- Undo still asks `[y/N]`, and Unblock on the desktop still warns and asks.
+
 ## 2026.12.10.2 - Block / Unblock shortcuts on the desktop
 
 - **Blocking now puts two shortcuts on the shared desktop:** **Block Remote Access** (puts the block back with the

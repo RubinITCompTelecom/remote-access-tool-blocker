@@ -34,8 +34,8 @@ sitting in Downloads, or run from a USB stick.
 3. Double-click **`START-HERE.bat`** and accept the administrator prompt (it asks once).
 4. Choose **Block the programs** and press **Start**.
 5. Tick the tools to block. **TeamViewer, AnyDesk and RustDesk start ticked (blocked); Splashtop starts unticked
-   (allowed).** Untick a tool the customer really uses for their own IT support. Press **Continue**.
-6. Read what will be installed (and what it replaces), then press **Block**.
+   (allowed).** Untick a tool the customer really uses for their own IT support. Press **Block**: that one click
+   installs it.
 
 The last step shows the state: **PROTECTED**, **TEST MODE** or **NOT protected**, and which tools are blocked.
 Copies already running keep running until they are closed; new starts are blocked.
@@ -80,13 +80,14 @@ holds none of the blocking logic. It runs one console engine, `Block-The-Program
 ```powershell
 # the same engine works without the window, in an elevated PowerShell
 .\Block-The-Programs.ps1 -Action Status
-.\Block-The-Programs.ps1 -Action Block -BlockTeamViewer -BlockAnyDesk -BlockRustDesk   # asks "Apply the block now? [y/N]"
+.\Block-The-Programs.ps1 -Action Block -BlockTeamViewer -BlockAnyDesk -BlockRustDesk   # blocks at once
 .\Block-The-Programs.ps1 -Action Test  -BlockTeamViewer -BlockAnyDesk -BlockRustDesk
-.\Block-The-Programs.ps1 -Action Undo                                                   # asks first, restart after
+.\Block-The-Programs.ps1 -Action Undo                                                   # asks [y/N], restart after
 ```
 
-Every change is confirmed by the engine itself (`[y/N]`); the window shows that question as a dialog and sends
-your answer. Closing a confirmation dialog always answers **no**. Exit codes: 0 done, 2 needs administrator
+Block and Test mode are one click: pressing **Block** (or **Install test mode**) in the tick-box dialog installs
+it, and Cancel or closing the dialog changes nothing. Undo is confirmed by the engine itself (`[y/N]`); the window
+shows that question as a dialog, and closing it always answers **no**. Exit codes: 0 done, 2 needs administrator
 rights, 10 declined (nothing changed), 4 the policy is missing and this PC cannot build it, 11 parts of the kit
 not found; anything else comes from `Install-RmmAppControl`. `Run-RmmAppControl.bat` remains as a console
 fallback.
