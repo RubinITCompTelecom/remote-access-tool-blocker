@@ -1,3 +1,21 @@
+## 2026.12.10.4 - LOLRMM catalogue update; shorter README
+
+- The block rules are rebuilt from the current LOLRMM catalogue (SHA256 499E6152..., was 87D366BB...), merged from
+  the first lolrmm-watch pull request. Two of the 140 rules changed: the publisher rules for UltraViewer and Xeox
+  now pin Sectigo's intermediate CA instead of its root. Both tools stay blocked by their leaf rules too.
+- LOLRMM added Ping32 (no certificate published, so no rule is possible), RdViewer, StifleR and VS Code Remote
+  Tunnels (not on the vendor list), and removed Level.io and Microsoft Quick Assist (never blocked). No other rule
+  changed. Most of the file churn is certificate dates moving by a day, because the runner builds in UTC.
+- The README now covers only using the tool. Running it without the window, the tests, configuration, changing
+  what is blocked and rebuilding moved to `docs/maintaining.md`; the "What gets blocked" section moved to
+  `docs/how-it-works.md`.
+
+- The weekly lolrmm-watch workflow now finishes the job itself: after opening its pull request it runs CI, merges
+  when CI passes, and when the deny rules changed it bumps VERSION, adds a CHANGELOG entry, builds and checks the ZIP,
+  publishes the release and starts the mirror. New vendors still need a person to add them.
+
+Not yet checked: the rebuilt policy in Test mode on a PC.
+
 ## 2026.12.10.3 - Block is one click
 
 - Block and Test mode no longer ask a second question. Pressing Block (or Install test mode) in the tick-box dialog

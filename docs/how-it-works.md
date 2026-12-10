@@ -3,6 +3,38 @@
 Technical detail behind the Windows App Control block. Read the
 [README](../README.md) first for the user-facing description.
 
+
+## What gets blocked
+
+About 55 tools from 52 vendors are always blocked, including ScreenConnect (ConnectWise Control), UltraViewer,
+Supremo, AeroAdmin, Remote Utilities, Remote Manipulator System, LiteManager, DW Service, Tactical RMM, Atera,
+NinjaRMM, Action1, Syncro, SuperOps, MeshCentral, HopToDesk, Getscreen, SimpleHelp and ISL Online. Every rule is
+listed in [`policy/signers.csv`](../policy/signers.csv).
+
+Four tools are tick boxes, because a customer's own IT support may use one:
+
+| Toggle | Tool | Default |
+|---|---|---|
+| `T` | TeamViewer | blocked |
+| `A` | AnyDesk | blocked |
+| `S` | Splashtop | allowed |
+| `R` | RustDesk | blocked |
+
+Splashtop starts allowed because a lot of IT shops support their customers with it, and blocking it cuts the shop
+off from the PC. Its tick box says so. To change the default for your own deployment, see
+[Configuration](maintaining.md#configuration).
+
+All 16 combinations are prebuilt in `policy/variants/` (enforce and audit, 32 files), so a PC that can't build a
+policy itself, such as Windows Home, can still switch between them.
+
+Some vendors aren't blocked by default because they also sign software people use on purpose: NetSupport School,
+Impero/Netop and Veyon in schools, and GoTo, Zoho, AOMEI, RealVNC, Famatech (Advanced IP Scanner), Kaseya, N-able
+and Ivanti. The vendor list is checked by hand; add these with `-IncludeOptional` when you rebuild.
+
+Some publishers are never blocked, whatever the lists say: Microsoft, Google, ESET, Adobe and similar. The upstream
+catalogue attaches unrelated certificates to a few tools, and without this guard an unattended rebuild would block
+ordinary software.
+
 ## The problem this solves
 
 ESET HIPS rules match **file paths**, so they miss a portable copy in Downloads, a renamed copy, or an email
@@ -38,17 +70,23 @@ purpose — NetSupport School, Impero/Netop and Veyon (schools), GoTo, Zoho, AOM
 The `lolrmm-watch` workflow runs every Monday (or by hand from the Actions tab) and runs
 `build/Update-LolrmmBaseline.ps1` against the live catalogue. `data/lolrmm-baseline/` records the catalogue the
 repo was last reviewed against: its SHA256, every tool name and the
-skipped signers. When the hash changes, the workflow opens or refreshes one pull request from `bot/lolrmm-update`.
-The pull request's description lists:
+skipped signers. When the hash changes, the workflow does the rest without a person:
 
-- tools that were added or removed
-- domains that are now blocked, or no longer blocked
-- App Control deny rules that were added or removed
-- new vendors that are on neither signer list and need a decision
+1. It refreshes the baseline and rebuilds `policy/`, but only when the set of deny rules changed (every rebuild gets
+   a new version number and timestamp, which would show up as changes even when the rules are the same). When the
+   rules changed it also bumps `VERSION` and adds a CHANGELOG entry.
+2. It opens or refreshes one pull request from `bot/lolrmm-update`. The description lists tools added or removed,
+   deny rules added or removed, and new vendors that are on neither signer list.
+3. It runs `powershell-ci` on that pull request and waits. If CI fails, it stops, leaves the pull request open and
+   the run fails, so GitHub emails the owner.
+4. If CI passes, it merges the pull request.
+5. If the deny rules changed, it builds the release ZIP from `main`, checks every file against the source, and
+   publishes it as the Latest release, with the report as the release notes.
+6. It starts the mirror to RubinITCompTelecom.
 
-`policy/` is rebuilt only when the set of deny rules changes, because every rebuild gets a new version number
-and timestamp, which would show up as changes even when the rules are the same. Merging the pull request accepts
-the new baseline. Nothing is installed anywhere.
+Two things it never does: it never adds a new vendor to the block list (that stays a hand-checked decision, from the
+"Vendors that need a decision" list), and it never tests the new policy on a real PC. The release notes say to use
+Test mode first.
 
 ## The policy layout
 
