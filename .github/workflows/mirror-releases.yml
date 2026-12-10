@@ -1,15 +1,16 @@
-# Copies the latest STABLE release and, when it is newer, the latest PRERELEASE (notes + files) of
-# pupontech/remote-access-tool-blocker onto the RubinITCompTelecom mirror. mirror.yml pushes branches and tags only;
-# GitHub Releases and their files are not part of a git push.
+# Copies the latest STABLE release (notes + files) of pupontech/remote-access-tool-blocker onto the
+# RubinITCompTelecom mirror and removes every other release there, so the mirror only ever shows the latest
+# (owner's decision, 2026-12-10). mirror.yml pushes branches and tags only; GitHub Releases and their files are not
+# part of a git push.
 #
 # This file lives in the SOURCE repo (like mirror.yml) so that mirror.yml carries it to the mirror, where it runs.
 # In the source repo the job is skipped. It uses the mirror's own GITHUB_TOKEN: no personal token, no extra secret.
 #
 # - Runs hourly, by hand, and when a tag arrives on the mirror.
-# - Copies the newest non-draft stable release, plus the newest prerelease if it was published after that stable one
-#   (older releases stay on the source repo). rubinitcomptelecom.github.io shows both.
+# - Prereleases are not copied.
 # - Waits 10 minutes after a release is published, so its files are attached before it is copied.
-# - If a release already exists on the mirror it is brought up to date: title, notes, prerelease flag, missing files.
+# - If the release already exists on the mirror it is brought up to date: title, notes, missing files.
+# - Older releases are deleted only after the latest one is on the mirror; their tags stay.
 name: Mirror latest releases to RubinITCompTelecom
 
 on:
@@ -34,20 +35,14 @@ jobs:
       SRC: pupontech/remote-access-tool-blocker
       GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Copy the latest stable release and any newer prerelease
+      - name: Copy the latest stable release; remove every other release
         run: |
           set -euo pipefail
           gh api "repos/$SRC/releases?per_page=30" > src.json
           stable=$(jq -c '[.[] | select(.draft == false and .prerelease == false)][0]' src.json)
-          pre=$(jq -c '[.[] | select(.draft == false and .prerelease == true)][0]' src.json)
-          picks=()
-          if [ "$stable" != "null" ]; then picks+=("$stable"); fi
-          if [ "$pre" != "null" ]; then
-            if [ "$stable" = "null" ] || [[ "$(jq -r '.published_at' <<<"$pre")" > "$(jq -r '.published_at' <<<"$stable")" ]]; then
-              picks+=("$pre")
-            fi
-          fi
-          if [ ${#picks[@]} -eq 0 ]; then echo "No published release on $SRC"; exit 0; fi
+          if [ "$stable" = "null" ]; then echo "No published stable release on $SRC"; exit 0; fi
+          keep=$(jq -r '.tag_name' <<<"$stable")
+          picks=("$stable")
 
           for rel in "${picks[@]}"; do
             tag=$(jq -r '.tag_name' <<<"$rel")
@@ -86,3 +81,16 @@ jobs:
                 --title "$title" --notes-file notes.md "${flags[@]}"
             fi
           done
+
+          # The mirror shows only the latest release (owner's decision, 2026-12-10). Delete the others once the
+          # kept one is on the mirror, so the page is never left empty. Tags stay: they come from the git mirror.
+          if gh release view "$keep" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            for tag in $(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName'); do
+              if [ "$tag" != "$keep" ]; then
+                echo "Removing older release $tag from the mirror (the tag stays)"
+                gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes
+              fi
+            done
+          else
+            echo "$keep is not on the mirror yet; older releases are kept until it is"
+          fi
