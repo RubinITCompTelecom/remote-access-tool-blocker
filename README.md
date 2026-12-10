@@ -2,6 +2,8 @@
 # vibe coded use at your own risk
 # Remote-access tool blocker (Windows App Control + optional ESET list)
 
+> Designed by [pupontech](https://github.com/pupontech) in collaboration with Rubin IT. A read-only mirror of this repository is kept at [RubinITCompTelecom/remote-access-tool-blocker](https://github.com/RubinITCompTelecom/remote-access-tool-blocker). Make changes in [pupontech/remote-access-tool-blocker](https://github.com/pupontech/remote-access-tool-blocker).
+
 Blocks the **legitimate remote-support tools that tech-support scammers abuse** — AnyDesk, TeamViewer,
 ScreenConnect, RustDesk, UltraViewer, Supremo, AeroAdmin and around fifty more — on ordinary Windows 10/11 PCs.
 
@@ -11,6 +13,11 @@ Windows on it. The blocking is done by **Windows App Control** (WDAC) deny rules
 sitting in Downloads, or run from a USB stick.
 
 An optional second layer adds the tools' **websites** (download pages and web consoles) to ESET's web filter.
+
+**Cleaning up a PC that was already hit?** Run [SC-VirusCleaner](https://github.com/pupontech/SC-VirusCleaner)
+first. It finds the ScreenConnect the scammer installed, shows which relay server each copy calls home to, removes
+the ones you choose (moved to quarantine, never deleted), checks what else starts with Windows and writes a report.
+Then apply this blocker so remote-access tools cannot come back. The two are meant to be used together.
 
 ---
 
