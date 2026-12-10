@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <SiPolicy xmlns="urn:schemas-microsoft-com:sipolicy" PolicyType="Base Policy">
-  <VersionEx>1.2612.1009.5324</VersionEx>
+  <VersionEx>1.2612.1020.2741</VersionEx>
   <PolicyID>{2D13BFB7-4304-4847-9CDD-37820D3EE9B7}</PolicyID>
   <BasePolicyID>{2D13BFB7-4304-4847-9CDD-37820D3EE9B7}</BasePolicyID>
   <PlatformID>{2E07F7E4-194C-4D20-B7C9-6F44A6C5A234}</PlatformID>
@@ -21,9 +21,6 @@
       <Option>Enabled:Inherit Default Policy</Option>
     </Rule>
     <Rule>
-      <Option>Enabled:Revoked Expired As Unsigned</Option>
-    </Rule>
-    <Rule>
       <Option>Disabled:Script Enforcement</Option>
     </Rule>
     <Rule>
@@ -36,7 +33,15 @@
   <FileRules>
     <Allow ID="ID_ALLOW_A_1" FileName="*" />
     <Allow ID="ID_ALLOW_A_2" FileName="*" />
-    <Deny ID="ID_DENY_RMM_F_1" FriendlyName="rustdesk.exe" FileName="rustdesk.exe" MinimumFileVersion="0.0.0.0" MaximumFileVersion="65535.65535.65535.65535" />
+    <Deny ID="ID_DENY_RMM_F_1" FriendlyName="ScreenConnect.ClientService.exe" FileName="ScreenConnect.ClientService.exe" MinimumFileVersion="0.0.0.0" MaximumFileVersion="65535.65535.65535.65535" />
+    <Deny ID="ID_DENY_RMM_F_2" FriendlyName="ScreenConnect.WindowsClient.exe" FileName="ScreenConnect.WindowsClient.exe" MinimumFileVersion="0.0.0.0" MaximumFileVersion="65535.65535.65535.65535" />
+    <Deny ID="ID_DENY_RMM_F_3" FriendlyName="ScreenConnect.WindowsBackstageShell.exe" FileName="ScreenConnect.WindowsBackstageShell.exe" MinimumFileVersion="0.0.0.0" MaximumFileVersion="65535.65535.65535.65535" />
+    <Deny ID="ID_DENY_RMM_F_4" FriendlyName="ScreenConnect.WindowsFileManager.exe" FileName="ScreenConnect.WindowsFileManager.exe" MinimumFileVersion="0.0.0.0" MaximumFileVersion="65535.65535.65535.65535" />
+    <Deny ID="ID_DENY_RMM_F_5" FriendlyName="ScreenConnect.ClientService.dll" FileName="ScreenConnect.ClientService.dll" MinimumFileVersion="0.0.0.0" MaximumFileVersion="65535.65535.65535.65535" />
+    <Deny ID="ID_DENY_RMM_F_6" FriendlyName="ScreenConnect.Client.dll" FileName="ScreenConnect.Client.dll" MinimumFileVersion="0.0.0.0" MaximumFileVersion="65535.65535.65535.65535" />
+    <Deny ID="ID_DENY_RMM_F_7" FriendlyName="ScreenConnect.Core.dll" FileName="ScreenConnect.Core.dll" MinimumFileVersion="0.0.0.0" MaximumFileVersion="65535.65535.65535.65535" />
+    <Deny ID="ID_DENY_RMM_F_8" FriendlyName="ScreenConnect.Windows.dll" FileName="ScreenConnect.Windows.dll" MinimumFileVersion="0.0.0.0" MaximumFileVersion="65535.65535.65535.65535" />
+    <Deny ID="ID_DENY_RMM_F_9" FriendlyName="rustdesk.exe" FileName="rustdesk.exe" MinimumFileVersion="0.0.0.0" MaximumFileVersion="65535.65535.65535.65535" />
   </FileRules>
   <!--Signers-->
   <Signers>
@@ -184,11 +189,11 @@
       <CertPublisher Value="DUC FABULOUS CO.,LTD" />
     </Signer>
     <Signer ID="ID_SIGNER_RMM_44" Name="DUC FABULOUS CO.,LTD (publisher)">
-      <CertRoot Type="TBS" Value="39215F45CCDBD7A9CEBC5ECC75F1B01B5F88E49456B27A154C3CE6B37A7D1425059C1784B303B0F1E975A69C082EC6F7" />
+      <CertRoot Type="TBS" Value="49B229A10F850DE5B85110A0E0F59C48DD12B116C9AD236A3F16C5BDFBC968D5" />
       <CertPublisher Value="DUC FABULOUS CO.,LTD" />
     </Signer>
     <Signer ID="ID_SIGNER_RMM_45" Name="DUC FABULOUS CO.,LTD (publisher)">
-      <CertRoot Type="TBS" Value="49B229A10F850DE5B85110A0E0F59C48DD12B116C9AD236A3F16C5BDFBC968D5" />
+      <CertRoot Type="TBS" Value="39215F45CCDBD7A9CEBC5ECC75F1B01B5F88E49456B27A154C3CE6B37A7D1425059C1784B303B0F1E975A69C082EC6F7" />
       <CertPublisher Value="DUC FABULOUS CO.,LTD" />
     </Signer>
     <Signer ID="ID_SIGNER_RMM_46" Name="DWSNET srl (leaf)">
@@ -624,6 +629,14 @@
         <FileRulesRef>
           <FileRuleRef RuleID="ID_ALLOW_A_2" />
           <FileRuleRef RuleID="ID_DENY_RMM_F_1" />
+          <FileRuleRef RuleID="ID_DENY_RMM_F_2" />
+          <FileRuleRef RuleID="ID_DENY_RMM_F_3" />
+          <FileRuleRef RuleID="ID_DENY_RMM_F_4" />
+          <FileRuleRef RuleID="ID_DENY_RMM_F_5" />
+          <FileRuleRef RuleID="ID_DENY_RMM_F_6" />
+          <FileRuleRef RuleID="ID_DENY_RMM_F_7" />
+          <FileRuleRef RuleID="ID_DENY_RMM_F_8" />
+          <FileRuleRef RuleID="ID_DENY_RMM_F_9" />
         </FileRulesRef>
       </ProductSigners>
     </SigningScenario>
@@ -773,7 +786,7 @@
     </Setting>
     <Setting Provider="PolicyInfo" Key="Information" ValueName="Id">
       <Value>
-        <String>1.2612.1009.5324</String>
+        <String>1.2612.1020.2741</String>
       </Value>
     </Setting>
   </Settings>
