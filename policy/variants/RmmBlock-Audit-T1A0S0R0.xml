@@ -1,6 +1,6 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <SiPolicy xmlns="urn:schemas-microsoft-com:sipolicy" PolicyType="Base Policy">
-  <VersionEx>1.2610.1113.2659</VersionEx>
+  <VersionEx>1.2612.1009.5324</VersionEx>
   <PolicyID>{2D13BFB7-4304-4847-9CDD-37820D3EE9B7}</PolicyID>
   <BasePolicyID>{2D13BFB7-4304-4847-9CDD-37820D3EE9B7}</BasePolicyID>
   <PlatformID>{2E07F7E4-194C-4D20-B7C9-6F44A6C5A234}</PlatformID>
@@ -183,11 +183,11 @@
       <CertPublisher Value="DUC FABULOUS CO.,LTD" />
     </Signer>
     <Signer ID="ID_SIGNER_RMM_44" Name="DUC FABULOUS CO.,LTD (publisher)">
-      <CertRoot Type="TBS" Value="49B229A10F850DE5B85110A0E0F59C48DD12B116C9AD236A3F16C5BDFBC968D5" />
+      <CertRoot Type="TBS" Value="39215F45CCDBD7A9CEBC5ECC75F1B01B5F88E49456B27A154C3CE6B37A7D1425059C1784B303B0F1E975A69C082EC6F7" />
       <CertPublisher Value="DUC FABULOUS CO.,LTD" />
     </Signer>
     <Signer ID="ID_SIGNER_RMM_45" Name="DUC FABULOUS CO.,LTD (publisher)">
-      <CertRoot Type="TBS" Value="AFD2A93E1B0D868073CF0362891A248C16B93D1F88A732CA55E5EF941E69BB16D544431846D98E792DAE82879205C263" />
+      <CertRoot Type="TBS" Value="49B229A10F850DE5B85110A0E0F59C48DD12B116C9AD236A3F16C5BDFBC968D5" />
       <CertPublisher Value="DUC FABULOUS CO.,LTD" />
     </Signer>
     <Signer ID="ID_SIGNER_RMM_46" Name="DWSNET srl (leaf)">
@@ -264,7 +264,7 @@
       <CertRoot Type="TBS" Value="A74EEE3B868A5749D188DB1A33E35393AD481C824193DCB34475E8E2BA43FC78" />
     </Signer>
     <Signer ID="ID_SIGNER_RMM_67" Name="hs2n Informationstechnologie GmbH (publisher)">
-      <CertRoot Type="TBS" Value="AFD2A93E1B0D868073CF0362891A248C16B93D1F88A732CA55E5EF941E69BB16D544431846D98E792DAE82879205C263" />
+      <CertRoot Type="TBS" Value="92E7FA7F6C2BC73428A1B51DA4AD4042EE16F05A27ACEC8537FB6CB2D251EC68C774DCC245E58986EA762B38D23F839C" />
       <CertPublisher Value="hs2n Informationstechnologie GmbH" />
     </Signer>
     <Signer ID="ID_SIGNER_RMM_68" Name="Instant Housecall (leaf)">
@@ -793,7 +793,7 @@
     </Setting>
     <Setting Provider="PolicyInfo" Key="Information" ValueName="Id">
       <Value>
-        <String>1.2610.1113.2659</String>
+        <String>1.2612.1009.5324</String>
       </Value>
     </Setting>
   </Settings>
