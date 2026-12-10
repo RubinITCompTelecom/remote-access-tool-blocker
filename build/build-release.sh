@@ -53,7 +53,8 @@ trap 'rm -rf "$STAGE"' EXIT
 cp VERSION "$STAGE/VERSION"
 # the window and its engine (the kit's own tests stay in the repo)
 cp kit/START-HERE.bat kit/Run-BlockProgramsGui.bat kit/Block-The-Programs.ps1 "kit/How to use.html" "$STAGE/"
-mkdir -p "$STAGE/gui" "$STAGE/policy"
+mkdir -p "$STAGE/gui" "$STAGE/policy" "$STAGE/desktop"
+cp kit/desktop/Remote-Access-Toggle.ps1 "$STAGE/desktop/"
 cp kit/gui/Gui.Core.psm1 kit/gui/MainWindow.xaml kit/gui/Start-Gui.ps1 kit/gui/steps.json "$STAGE/gui/"
 # App Control: the shared core, its console launcher (the fallback) and the prebuilt policies
 cp "$APP_BUILD" "$APP_INST" src/appcontrol/Run-RmmAppControl.bat "$STAGE/"
@@ -68,7 +69,7 @@ rm -f "$ZIP"
 # ---------------------------------------------------------------- contracts on the REAL output
 fail=0
 list=$(zlist "$ZIP")
-for f in START-HERE.bat Run-BlockProgramsGui.bat Block-The-Programs.ps1 gui/Start-Gui.ps1 gui/steps.json \
+for f in START-HERE.bat Run-BlockProgramsGui.bat Block-The-Programs.ps1 gui/Start-Gui.ps1 gui/steps.json desktop/Remote-Access-Toggle.ps1 \
          Run-RmmAppControl.bat Run-Revert.bat policy/RmmBlock-Enforce.cip policy/RmmBlock-Audit.cip; do
     echo "$list" | grep -qx "$f" || { echo "ERROR: $f missing from the ZIP"; fail=1; }
 done

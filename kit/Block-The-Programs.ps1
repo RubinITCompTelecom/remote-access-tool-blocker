@@ -124,6 +124,95 @@ function Initialize-Policy([string]$Mode, [string]$Variant) {
     return (Test-Path -LiteralPath $cip)
 }
 
+# ---------------------------------------------------------------- desktop shortcuts
+# After a successful Block: "Block Remote Access" and "Unblock Remote Access" on the shared desktop. They run
+# Remote-Access-Toggle.ps1 from the undo folder (C:\RemoteAccessToolBlocker, made by Install-RmmAppControl),
+# marked "Run as administrator". That folder is locked to Administrators + SYSTEM first: a shortcut an
+# admin runs elevated must not point at a script an ordinary user could change.
+# Folder lock and the Run-as-administrator bit follow remote-access-tool-blocker-script's tested
+# RemoteAccessProtection.psm1.
+$TrustedSids = @('S-1-5-32-544', 'S-1-5-18', 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464')
+function Get-FolderWeakness([string]$Path) {
+    # First file/folder under $Path that someone other than Administrators, SYSTEM or TrustedInstaller can
+    # change or owns; $null when the tree is locked.
+    $writeRights = [System.Security.AccessControl.FileSystemRights]'WriteData, AppendData, WriteExtendedAttributes, WriteAttributes, Delete, DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'
+    $items = @(Get-Item -LiteralPath $Path -Force) + @(Get-ChildItem -LiteralPath $Path -Recurse -Force -ErrorAction Stop)
+    foreach ($item in $items) {
+        $acl = Get-Acl -LiteralPath $item.FullName
+        if ($TrustedSids -notcontains $acl.GetOwner([System.Security.Principal.SecurityIdentifier]).Value) { return "$($item.FullName) (owner $($acl.Owner))" }
+        foreach ($rule in $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])) {
+            if ($rule.AccessControlType -ne [System.Security.AccessControl.AccessControlType]::Allow) { continue }
+            if ($TrustedSids -contains $rule.IdentityReference.Value) { continue }
+            if (($rule.FileSystemRights -band $writeRights) -ne 0) { return "$($item.FullName) ($($rule.IdentityReference.Value) can write)" }
+        }
+    }
+    return $null
+}
+function Protect-Folder([string]$Path) {
+    # Administrators + SYSTEM full control, Users read/execute, nothing inherited from C:\ (whose default ACL
+    # lets every signed-in user modify new subfolders).
+    $icacls = Join-Path $env:SystemRoot 'System32\icacls.exe'
+    & $icacls $Path /setowner '*S-1-5-32-544' /T /C /Q | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "could not set the owner of $Path (icacls exit $LASTEXITCODE)" }
+    & $icacls $Path /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' /Q | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "could not lock $Path (icacls exit $LASTEXITCODE)" }
+    if (@(Get-ChildItem -LiteralPath $Path -Force).Count -gt 0) {
+        & $icacls (Join-Path $Path '*') /reset /T /C /Q | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "could not reset permissions under $Path (icacls exit $LASTEXITCODE)" }
+    }
+    $weak = Get-FolderWeakness $Path
+    if ($weak) { throw "the folder is still writable by non-administrators: $weak" }
+}
+function Set-ShortcutRunAs([string]$Path) {
+    # MS-SHLLINK ShellLinkHeader: LinkFlags at 0x14; RunAsUser = 0x2000. Only that bit changes, after the
+    # header size and the Shell Link CLSID are checked; the file is read back.
+    $bytes = [IO.File]::ReadAllBytes($Path)
+    if ($bytes.Length -lt 76 -or [BitConverter]::ToUInt32($bytes, 0) -ne 76) { throw "not a shortcut file: $Path" }
+    $expected = ([guid]'00021401-0000-0000-C000-000000000046').ToByteArray()
+    if ([Convert]::ToBase64String([byte[]]$bytes[4..19]) -cne [Convert]::ToBase64String($expected)) { throw "not a Shell Link: $Path" }
+    $flags = [BitConverter]::ToUInt32($bytes, 20) -bor [uint32]0x2000
+    [Array]::Copy([BitConverter]::GetBytes([uint32]$flags), 0, $bytes, 20, 4)
+    [IO.File]::WriteAllBytes($Path, $bytes)
+    if ([Convert]::ToBase64String([IO.File]::ReadAllBytes($Path)) -cne [Convert]::ToBase64String($bytes)) { throw "could not verify $Path" }
+}
+function Install-DesktopShortcuts([string]$Variant, [string]$Installer) {
+    $dir = Join-Path $env:SystemDrive 'RemoteAccessToolBlocker'
+    $toggle = Join-Path $Here 'desktop\Remote-Access-Toggle.ps1'
+    if (-not (Test-Path -LiteralPath $toggle)) { throw "desktop\Remote-Access-Toggle.ps1 is missing next to this file" }
+    if (-not (Test-Path -LiteralPath $dir)) { throw "the undo folder $dir was not created by the install" }
+    Copy-Item -LiteralPath $toggle -Destination $dir -Force
+    # the toggle's Block re-installs the policy: the same installer and the policy folder (copied by the install)
+    foreach ($old in @(Get-ChildItem -LiteralPath $dir -Filter 'Install-RmmAppControl.v*.ps1' -File -ErrorAction SilentlyContinue)) {
+        if ($old.Name -ne (Split-Path $Installer -Leaf)) { Remove-Item -LiteralPath $old.FullName -Force }
+    }
+    Copy-Item -LiteralPath $Installer -Destination $dir -Force
+    [IO.File]::WriteAllText((Join-Path $dir 'choices.txt'), $Variant + "`r`n", [Text.Encoding]::ASCII)
+    if (-not (Test-Path -LiteralPath (Join-Path $dir "policy\variants\RmmBlock-Enforce-$Variant.cip"))) {
+        throw "the policy for $Variant was not copied into $dir\policy"
+    }
+    Protect-Folder $dir
+
+    $desktop = [Environment]::GetFolderPath([Environment+SpecialFolder]::CommonDesktopDirectory)
+    if (-not $desktop -or -not (Test-Path -LiteralPath $desktop)) { throw 'the shared desktop folder could not be found' }
+    $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $shell = New-Object -ComObject WScript.Shell
+    foreach ($s in @(
+            @{ Name = 'Block Remote Access'; Action = 'Block'; Icon = 'shell32.dll,47'; Text = 'Block AnyDesk, TeamViewer, ScreenConnect and other remote-access programs again.' },
+            @{ Name = 'Unblock Remote Access'; Action = 'Unblock'; Icon = 'imageres.dll,102'; Text = 'Allow remote-access programs again - only for your own IT support. Asks first.' })) {
+        $lnk = Join-Path $desktop ($s.Name + '.lnk')
+        if (Test-Path -LiteralPath $lnk) { Remove-Item -LiteralPath $lnk -Force }
+        $sc = $shell.CreateShortcut($lnk)
+        $sc.TargetPath = $ps
+        $sc.Arguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Action {1}' -f (Join-Path $dir 'Remote-Access-Toggle.ps1'), $s.Action
+        $sc.WorkingDirectory = $dir
+        $sc.Description = $s.Text
+        $sc.IconLocation = Join-Path $env:SystemRoot ('System32\' + $s.Icon)
+        $sc.Save()
+        Set-ShortcutRunAs $lnk
+    }
+    return $desktop
+}
+
 # ---------------------------------------------------------------- run
 Write-Host "Block the remote-access programs - $Action"
 Write-Host "LOG: $LogFile"
@@ -180,6 +269,17 @@ Write-Host ''
 if ($rc -ne 0) { Write-Host 'FAILED - see the lines above.'; exit $rc }
 if ($mode -eq 'Enforce') {
     Write-Host 'Programs blocked. Copies that are already running keep running - close them. New starts are blocked.'
+    # The block is in place either way; a shortcut failure is reported, never undoes it.
+    try {
+        $desk = Install-DesktopShortcuts $variant $installer
+        Write-Host ''
+        Write-Host "DESKTOP: Block Remote Access and Unblock Remote Access are on the desktop for every user ($desk)."
+        Write-Host '         Unblock asks first and warns about scam callers; Block puts these same choices back.'
+    } catch {
+        Write-Host ''
+        Write-Host ('DESKTOP: shortcuts NOT created - ' + $_.Exception.Message)
+        Write-Host '         The block itself is installed. Run Block again to retry the shortcuts.'
+    }
 } else {
     Write-Host 'Test mode installed. Start AnyDesk or TeamViewer, then run "Show status and recent blocks":'
     Write-Host 'it should list a [3076] line for it.'

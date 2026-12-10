@@ -181,11 +181,13 @@ jobs:
       # The window (kit/) is the script-gui WPF kit: its own checks (house rules, catalog, prompts, window load)
       # plus the call-parity test that drives the real catalog against a stub engine. Both run in Windows
       # PowerShell 5.1 whatever the matrix shell is, because the kit targets 5.1.
-      - name: Window (script-gui kit) checks and call parity
+      - name: Window (script-gui kit) checks, call parity and desktop shortcuts
         run: |
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File kit/tests/gui/Test-Gui.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/Test-GuiCallParity.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/Test-DesktopShortcuts.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Release ZIP matches committed source bytes

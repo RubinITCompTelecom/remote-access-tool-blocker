@@ -1,3 +1,21 @@
+## 2026.12.10.2 - Block / Unblock shortcuts on the desktop
+
+- **Blocking now puts two shortcuts on the shared desktop:** **Block Remote Access** (puts the block back with the
+  same choices, no question) and **Unblock Remote Access** (warns about scam callers, asks `[y/N]`, then runs the
+  undo tool, which backs up first). Both are marked Run as administrator and run
+  `C:\RemoteAccessToolBlocker\Remote-Access-Toggle.ps1`; the choices are kept in `choices.txt` there.
+- `C:\RemoteAccessToolBlocker` is now locked to Administrators + SYSTEM (Users read only), and checked afterwards:
+  before, it inherited C:\'s default ACL, so any signed-in user could change the undo tool an administrator runs.
+  Lock and Run-as-administrator bit follow remote-access-tool-blocker-script's tested code.
+- A shortcut failure never undoes the block: the last step says why, and Block can be run again.
+- `Install-RmmAppControl` 2026-12-10.1: run from `C:\RemoteAccessToolBlocker` itself (the Block shortcut), it no
+  longer tries to re-install the undo tool onto itself.
+- Test: `tests/Test-DesktopShortcuts.ps1` (16 checks without admin; on CI, as admin, the full install of the
+  folder lock and both shortcuts against a stand-in folder).
+
+Validation limits: the shortcuts were not yet double-clicked on a live PC (UAC prompt, real policy install and
+removal).
+
 ## 2026.12.10.1 - New window (Script-Gui-Architecture); ESET list moved to its own repository
 
 - **The window is rebuilt on the [Script-Gui-Architecture](https://github.com/pupontech/Script-Gui-Architecture)
