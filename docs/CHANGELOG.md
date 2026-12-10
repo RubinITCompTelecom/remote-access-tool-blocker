@@ -1,3 +1,34 @@
+## 2026.12.10.1 - New window (Script-Gui-Architecture); ESET list moved to its own repository
+
+- **The window is rebuilt on the [Script-Gui-Architecture](https://github.com/pupontech/Script-Gui-Architecture)
+  kit (revision 2026-12-10.1):** step list, live console, dialogs, light and dark themes, small-screen layout,
+  not-on-power warning, a "How to use this tool" page and the Rubinit.net / pupontech.com credit line. The old
+  WinForms window is gone.
+- The window holds no blocking logic. Its four choices (Block, Show status and recent blocks, Test mode, Undo) run
+  one console engine, `kit/Block-The-Programs.ps1` (`-Action Status|Block|Test|Undo` plus `-BlockTeamViewer`,
+  `-BlockAnyDesk`, `-BlockSplashtop`, `-BlockRustDesk`), named in `kit/gui/steps.json`.
+- **Every change now asks first, in the engine:** Block and Test print what will be installed and what it replaces,
+  then ask `[y/N]`; Undo asks too. Closing a confirmation dialog always answers no. Declining exits 10 and changes
+  nothing.
+- **Change:** the tick boxes start at the defaults (TeamViewer, AnyDesk, RustDesk blocked; Splashtop allowed)
+  instead of the installed choices. Block and Test print the installed choices and say when the new choices
+  replace them, before the confirmation.
+- **The ESET website list (program 2) moved to its own repository,
+  [remote-access-tool-blocker-eset](https://github.com/pupontech/remote-access-tool-blocker-eset)**, with its window,
+  generators, ESET-aware undo tool, import guide and the HIPS prototype. This repository is the Windows App
+  Control block only, and ESET-free.
+- The release is one ZIP, `remote-tools-block-windows-<version>.zip`: the window, the engine, the App Control
+  scripts, the policies and the Windows-only undo tool. `full-kit-eset-*.zip` and the `kits/windows-only` copy of
+  the window are retired; `kits/1` is now `kit/`.
+- The weekly LOLRMM watch now covers the App Control rules only; the ESET website baseline files were removed from
+  `data/lolrmm-baseline/`.
+- Tests: `kit/tests/gui/Test-Gui.ps1` (the kit's checks) and `tests/Test-GuiCallParity.ps1` (every mode through
+  the real catalog against a stub engine: exact arguments, answers, declines, failures). CI runs both and checks
+  the release ZIP byte for byte against the source.
+
+Validation limits: the window's Block / Test / Undo were run against a stub engine, not on a live PC; the UAC
+relaunch and a 125-150% scaled screen are still to be checked on a real PC.
+
 ## Unreleased - LOLRMM catalogue watch; block by default
 
 - **Default change: TeamViewer, AnyDesk and RustDesk now start ticked (blocked) in programs 1 and 2; Splashtop

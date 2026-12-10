@@ -21,8 +21,8 @@
   and this PC cannot build it, 11 the parts of the kit were not found, other = the exit code of
   Install-RmmAppControl (see that script).
 
-  This is the PROGRAM half of the kit and is ESET-free by design. The website list is a separate program,
-  folder "2".
+  This tool is ESET-free by design. The optional ESET website list is a separate tool:
+  https://github.com/pupontech/remote-access-tool-blocker-eset
 #>
 [CmdletBinding()]
 param(
@@ -39,13 +39,13 @@ $bare = $PolicyGuid.Trim('{}').ToLowerInvariant()
 $LogFile = Join-Path $env:ProgramData 'RemoteAccessToolBlocker\RmmAppControl.log'
 
 # ------------------------------------------------------------------ parts
-# Repo layout: this file is kits/1/, the shared App Control scripts are in src/appcontrol/ and the
+# Repo layout: this file is kit/, the shared App Control scripts are in src/appcontrol/ and the
 # prebuilt policies in <repo>/policy. A release ZIP copies the scripts side by side with a policy\
 # folder, so the folder beside this file is the fallback.
 # $PSScriptRoot inside a function is the CALLER's script root, so capture it once here.
 $Here = $PSScriptRoot
 $Parts = @{ AppControl = $Here; Policy = (Join-Path $Here 'policy') }
-$RepoRoot = Split-Path (Split-Path $Here -Parent) -Parent
+$RepoRoot = Split-Path $Here -Parent
 if (Test-Path -LiteralPath (Join-Path $RepoRoot 'src\appcontrol')) { $Parts.AppControl = Join-Path $RepoRoot 'src\appcontrol' }
 if (Test-Path -LiteralPath (Join-Path $RepoRoot 'policy')) { $Parts.Policy = Join-Path $RepoRoot 'policy' }
 
@@ -150,8 +150,8 @@ if ($Action -eq 'Undo') {
     $rc = Invoke-Part $installer @('-Mode', 'Remove')
     Write-Host ''
     Write-Host 'RESTART the PC to finish removing the program block.'
-    Write-Host 'This removes only the program block. If the website list (folder "2") was also used on this PC,'
-    Write-Host 'remove that list in the antivirus separately.'
+    Write-Host 'This removes only the program block. If the ESET website list was also used on this PC,'
+    Write-Host 'remove that list in ESET separately.'
     exit $rc
 }
 

@@ -6,17 +6,13 @@
   1. Downloads lolrmm.io/api/rmm_tools.json (or reads -JsonPath) and compares its SHA256 with
      data/lolrmm-baseline/catalogue.sha256. Same hash: nothing to do.
   2. Otherwise runs the repo's own generators against it:
-       Get-LolrmmUrlList   -> data/lolrmm-baseline/eset-blocked-urls.txt, url-review.csv
        Build-RmmAppControl -> data/lolrmm-baseline/skipped-signers.csv, and policy/ IF the deny rules changed
      and writes data/lolrmm-baseline/tools.txt (every catalogue tool name).
-  3. Writes a Markdown report of what changed (tools, website list, App Control rules, and new vendors
+  3. Writes a Markdown report of what changed (tools, App Control rules, and new vendors
      that need a block/allow decision) to -ReportPath.
 
   policy/ is only rewritten when the set of deny rules differs from the committed one: a rebuild always
   stamps a new version and timestamp, and that churn would hide real changes.
-
-  The ESET website list is generated live on each technician PC, so its baseline here is a record for
-  review, not something the kits ship.
 
   When it runs under GitHub Actions it writes changed / policy_rebuilt / sha to GITHUB_OUTPUT.
   Needs Windows PowerShell 5.1 with the ConfigCI module (any windows-latest runner) for the policy step.
@@ -105,18 +101,11 @@ if ($tools.Count -lt 100) { throw "Catalogue looks wrong ($($tools.Count) entrie
 
 # ------------------------------------------------------------ old baseline (read before overwriting)
 $oldTools = Read-Lines (Join-Path $Base 'tools.txt')
-$oldBlock = Read-Lines (Join-Path $Base 'eset-blocked-urls.txt')
-$oldReview = Read-Rows (Join-Path $Base 'url-review.csv')
 $oldSkipped = Read-Rows (Join-Path $Base 'skipped-signers.csv')
 $oldRules = Read-Rows (Join-Path $PolicyDir 'signers.csv')
 
 # ------------------------------------------------------------ run the generators
-$urlOut = Join-Path $Work 'urls'
-Invoke-Generator 'Get-LolrmmUrlList.v*.ps1' @('-JsonPath', $json, '-OutDir', $urlOut)
-
 $newTools = @($tools | ForEach-Object { [string]$_.Name } | Sort-Object -Unique)
-$newBlock = Read-Lines (Join-Path $urlOut 'eset-blocked-urls.txt')
-$newReview = Read-Rows (Join-Path $urlOut 'url-review.csv')
 
 $polOut = Join-Path $Work 'policy'
 $rebuilt = $false
@@ -142,8 +131,6 @@ if (-not $SkipPolicy) {
 # ------------------------------------------------------------ write the baseline
 [IO.File]::WriteAllText((Join-Path $Base 'catalogue.sha256'), "$sha`n", $Utf8)
 [IO.File]::WriteAllText((Join-Path $Base 'tools.txt'), (($newTools -join "`n") + "`n"), $Utf8)
-Copy-Item -LiteralPath (Join-Path $urlOut 'eset-blocked-urls.txt') -Destination (Join-Path $Base 'eset-blocked-urls.txt') -Force
-Copy-Item -LiteralPath (Join-Path $urlOut 'url-review.csv') -Destination (Join-Path $Base 'url-review.csv') -Force
 
 # ------------------------------------------------------------ report
 $md = New-Object System.Collections.Generic.List[string]
@@ -163,18 +150,6 @@ $td = Get-Delta $oldTools $newTools
 if (-not ($td.Added.Count + $td.Removed.Count)) { $md.Add(''); $md.Add('No tools added or removed.') }
 Add-Section 'Added' $td.Added ''
 Add-Section 'Removed' $td.Removed ''
-
-$md.Add(''); $md.Add('### ESET website list')
-$md.Add(''); $md.Add("Block list: $($oldBlock.Count) -> $($newBlock.Count) entries. " + $(if ($sha -eq $oldSha) { 'This comes from a script edit, so it reaches technicians only in a new release ZIP.' } else { 'Catalogue changes reach technicians on their next BUILD; nothing to ship.' }))
-$bd = Get-Delta $oldBlock $newBlock
-Add-Section 'Now blocked' $bd.Added ''
-Add-Section 'No longer blocked' $bd.Removed ''
-# keyed on the entry alone: a tool merely joining an existing entry is not a change worth reporting
-$optTools = @{}; foreach ($r in @($oldReview) + @($newReview)) { $optTools[$r.Entry] = $r.Tools }
-$od = Get-Delta @($oldReview | Where-Object Tier -ne 'main' | ForEach-Object { $_.Entry }) @($newReview | Where-Object Tier -ne 'main' | ForEach-Object { $_.Entry })
-# optional-tier entries ARE in the import file; the tier only tells the technician to review them before import
-Add-Section 'Optional tier (in the list; review before import) - added' @($od.Added | ForEach-Object { "$_ ($($optTools[$_]))" }) ''
-Add-Section 'Optional tier (in the list; review before import) - removed' @($od.Removed | ForEach-Object { "$_ ($($optTools[$_]))" }) ''
 
 $md.Add(''); $md.Add('### App Control policy')
 $md.Add('')

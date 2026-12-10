@@ -1,4 +1,4 @@
-Remote-access tool blocker (Windows App Control + optional ESET list)
+Remote Access Tool Blocker (Windows App Control)
 Copyright 2026 the remote-access-tool-blocker contributors
 
 ================================================================================
@@ -23,11 +23,6 @@ https://lolrmm.io/api/rmm_tools.json):
 
   * policy/signers.csv, policy/skipped-signers.csv, policy/summary.txt
       The generated rule inventory, produced from the same catalogue.
-
-  * the output of src/eset/Get-LolrmmUrlList.v*.ps1 and
-    src/eset/Get-LolrmmHipsList.v*.ps1
-      ESET website-block lists and HIPS path lists generated from the catalogue's
-      Artifacts.Network / Artifacts.InstallPaths fields.
 
   * the vendor name, tool name, issuer and certificate-metadata columns carried in
     the above files.

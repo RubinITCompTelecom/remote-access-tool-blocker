@@ -1,9 +1,9 @@
 <#
-  Test-GuiCallParity.ps1 - drives the REAL gui\steps.json of program 1 (kits\1) and program 2 (kits\2)
-  through each kit's headless core (gui\Gui.Core.psm1) against a STUB engine, and checks that the window
+  Test-GuiCallParity.ps1 - drives the REAL kit\gui\steps.json
+  through the kit's headless core (kit\gui\Gui.Core.psm1) against a STUB engine, and checks that the window
   makes exactly the calls the old buttons made: which script, which arguments, which answers.
 
-  The stub stands in for Block-The-Programs.ps1 / Block-The-Websites.ps1. It records "arguments|answer"
+  The stub stands in for Block-The-Programs.ps1. It records "arguments|answer"
   to a file, prints the same confirmation question the real engine prints (taken from the catalog's own
   Needles, so wording drift between engine and catalog is caught by Test-Gui.ps1 part B), and exits with
   the code the test asks for. The real engines are never run here: they change the PC.
@@ -55,7 +55,7 @@ exit 0
 function New-StubTool([string]$Kit, [string]$Engine) {
     $root = Join-Path $work ($Kit + ' tool (1)')
     $null = New-Item -ItemType Directory -Path $root -Force
-    Copy-Item -LiteralPath (Join-Path $RepoRoot ('kits\' + $Kit + '\gui')) -Destination $root -Recurse
+    Copy-Item -LiteralPath (Join-Path $RepoRoot 'kit\gui') -Destination $root -Recurse
     [IO.File]::WriteAllText((Join-Path $root $Engine), $stub, [Text.Encoding]::ASCII)
     return $root
 }
@@ -114,9 +114,9 @@ function Same([object[]]$Got, [string[]]$Want) { return (($Got -join "`n") -ceq 
 
 $defaults = @{ TeamViewer = $true; AnyDesk = $true; RustDesk = $true; Splashtop = $false }
 
-# ---- program 1 --------------------------------------------------------------------------------------
-Write-Host 'Program 1 (kits\1) - Block the remote-access programs'
-Import-Module (Join-Path $RepoRoot 'kits\1\gui\Gui.Core.psm1') -Force
+# ---- the program-block window --------------------------------------------------------------------------------------
+Write-Host 'Block the remote-access programs'
+Import-Module (Join-Path $RepoRoot 'kit\gui\Gui.Core.psm1') -Force
 $root1 = New-StubTool '1' 'Block-The-Programs.ps1'
 
 $cat = Get-GuiCatalog -Path (Join-Path $root1 'gui\steps.json')
@@ -162,36 +162,6 @@ Check (@(Get-GuiResultItems -Session $r.Session | Where-Object { $_.Label -eq 'R
 $r = Invoke-Run -Root $root1 -Mode Undo -Button 1
 Check (Same $r.Calls @('-Action Undo|n', '-Action Status|')) 'Undo, "Keep the block" clicked: the engine gets n'
 Check ((Get-GuiFinalStatus $r.Session) -eq 0) 'Undo declined: not a failure'
-Remove-Module Gui.Core -Force
-
-# ---- program 2 --------------------------------------------------------------------------------------
-Write-Host 'Program 2 (kits\2) - Block the remote-access websites (ESET)'
-Import-Module (Join-Path $RepoRoot 'kits\2\gui\Gui.Core.psm1') -Force
-$root2 = New-StubTool '2' 'Block-The-Websites.ps1'
-$cat = Get-GuiCatalog -Path (Join-Path $root2 'gui\steps.json')
-$ask = @(ConvertTo-GuiItems $cat.Asks.Choose.Checks)
-Check ((@($ask | Where-Object { $_.Checked } | ForEach-Object { $_.Key }) -join ',') -eq 'TeamViewer,AnyDesk,RustDesk') 'website list: TeamViewer, AnyDesk and RustDesk start ticked'
-Check ($cat.Tool.RequireAdmin -eq $false) 'program 2 needs no administrator rights'
-
-$r = Invoke-Run -Root $root2 -Mode Build -Ask $defaults
-Check (Same $r.Calls @('-Action Build -BlockTeamViewer -BlockAnyDesk -BlockRustDesk|')) 'Build, default ticks: one call with the ticked tools'
-$items = @(Get-GuiResultItems -Session $r.Session)
-Check (@($items | Where-Object { $_.Label -eq 'Import file' -and $_.Path -eq $env:RAT_STUB_LIST }).Count -eq 1) 'Build: the import file is offered on the finish panel'
-Check (@($items | Where-Object { $_.Label -eq 'Entries' -and $_.Value -eq '42' }).Count -eq 1) 'Build: the entry count is shown'
-
-$r = Invoke-Run -Root $root2 -Mode Build -Ask @{ TeamViewer = $false; AnyDesk = $false; RustDesk = $true; Splashtop = $true }
-Check (Same $r.Calls @('-Action Build -BlockSplashtop -BlockRustDesk|')) 'Build, custom ticks: only the ticked tools are passed'
-
-$r = Invoke-Run -Root $root2 -Mode Build -Ask $null
-Check ($r.Calls.Count -eq 0) 'Build cancelled: nothing runs'
-
-$r = Invoke-Run -Root $root2 -Mode Build -Ask $defaults -Rc 3 -RcAction Build
-Check ($r.Session.Stopped -and (Get-GuiFinalStatus $r.Session) -eq 3) 'Build fails (exit 3): the run stops with that status'
-
-$r = Invoke-Run -Root $root2 -Mode OpenFolder
-Check (Same $r.Calls @('-Action OpenFolder|')) 'Open the list folder: one call'
-$r = Invoke-Run -Root $root2 -Mode OpenList -Rc 2 -RcAction OpenList
-Check (Same $r.Calls @('-Action OpenList|') -and (Get-GuiFinalStatus $r.Session) -eq 0) 'Open the list with no list built (exit 2): a warning, not a failure'
 Remove-Module Gui.Core -Force
 
 Remove-Item Env:RAT_STUB_LOG, Env:RAT_STUB_RC, Env:RAT_STUB_RC_ACTION, Env:RAT_STUB_LIST -ErrorAction SilentlyContinue

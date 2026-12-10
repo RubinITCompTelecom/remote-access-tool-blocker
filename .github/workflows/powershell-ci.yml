@@ -87,17 +87,16 @@ jobs:
       # The kit launchers auto-detect the newest versioned script next to them; a
       # mismatch between the .bat glob and the shipped filename breaks the
       # double-click route silently, so assert the contract.
+      # The launchers auto-detect the newest versioned script next to them; a mismatch between a .bat
+      # glob and the shipped filename breaks the double-click route silently, so assert the contract.
+      # kit/START-HERE.bat opens the window through its fixed-name launcher.
       - name: Launcher / versioned-filename contract
         run: |
           $fail = @()
           $expect = @{
-            'kits/1/START-HERE.bat'                                   = 'Block-The-Programs.v*.ps1'
-            'kits/2/START-HERE.bat'                                   = 'Block-The-Websites.v*.ps1'
-            'kits/windows-only/START-HERE.bat'                        = 'Remote-Tools-Block-Windows.v*.ps1'
+            'kit/START-HERE.bat'                                      = 'Run-BlockProgramsGui.bat'
             'src/appcontrol/Run-RmmAppControl.bat'                    = 'Install-RmmAppControl.v*.ps1'
-            'src/eset/Run-LolrmmUrlList.bat'                          = 'Get-LolrmmUrlList.v*.ps1'
-            'src/eset/Run-LolrmmHipsList.bat'                         = 'Get-LolrmmHipsList.v*.ps1'
-            'revert/Run-Revert.bat'                                   = 'Revert-RemoteAccessBlock.v*.ps1'
+            'revert/Run-Revert.bat'                                   = 'Revert-RemoteAccessBlock'
           }
           foreach ($bat in $expect.Keys) {
             if (-not (Test-Path $bat)) { $fail += "${bat}: missing"; continue }
@@ -105,11 +104,9 @@ jobs:
             if ($text -notlike "*$($expect[$bat])*") {
               $fail += "${bat}: does not reference '$($expect[$bat])'"
             }
-            $dir = Split-Path $bat -Parent
-            if (-not (Get-ChildItem -Path $dir -Filter $expect[$bat] -File -ErrorAction SilentlyContinue)) {
-              $fail += "${bat}: no file matching '$($expect[$bat])' in $dir"
-            }
           }
+          if (-not (Test-Path 'kit/Run-BlockProgramsGui.bat')) { $fail += 'kit/Run-BlockProgramsGui.bat: missing' }
+          if (-not (Test-Path 'kit/Block-The-Programs.ps1')) { $fail += 'kit/Block-The-Programs.ps1: missing (the window calls it by this fixed name)' }
           # the shared core must exist exactly once
           foreach ($core in 'Build-RmmAppControl.v*.ps1', 'Install-RmmAppControl.v*.ps1') {
             $found = @(Get-ChildItem -Path . -Recurse -Filter $core -File)
@@ -119,21 +116,15 @@ jobs:
           if ($fail.Count -gt 0) { $fail | ForEach-Object { Write-Host "::error::$_" }; exit 1 }
           Write-Host 'launcher contract OK'
 
-      # The Windows-only kit must never contain the ESET-capable revert script or the ESET
-      # guide, and the full kit must carry exactly one variant of each kind. Shipping the
-      # ESET script to a Windows-only deployment tells the operator to un-block something
-      # that was never blocked.
-      - name: Revert-variant allocation contract
+      # This repo is the Windows program block only: its undo tool is the Windows-only variant, which must
+      # never reference ESET (the ESET website list is a separate repo with its own, ESET-aware undo tool).
+      - name: Revert-variant contract
         run: |
           $fail = @()
           $rev = @(Get-ChildItem -Path 'revert' -Filter '*.ps1' -File)
           $winOnly = @($rev | Where-Object { $_.Name -match '-WinOnly\.v' })
-          $full    = @($rev | Where-Object { $_.Name -match 'Revert-RemoteAccessBlock\.v' })
-          Write-Host "revert variants: $($winOnly.Count) WinOnly, $($full.Count) full"
           if ($winOnly.Count -ne 1) { $fail += "expected exactly 1 WinOnly variant, found $($winOnly.Count)" }
-          if ($full.Count -ne 1)    { $fail += "expected exactly 1 full variant, found $($full.Count)" }
-
-          # the WinOnly variant must not reference any ESET behaviour
+          if (@($rev | Where-Object { $_.Name -match 'Revert-RemoteAccessBlock\.v' }).Count) { $fail += 'the ESET-aware revert variant belongs to the ESET repo' }
           foreach ($f in $winOnly) {
             $text = Get-Content -Raw $f.FullName
             foreach ($pat in 'egui\.exe', 'eset-remove-guide', 'LOLRMM-UrlList', 'LOLRMM-HipsList',
@@ -141,25 +132,12 @@ jobs:
                              'potentially unsafe applications', 'eset-lists') {
               if ($text -match $pat) { $fail += "$($f.Name): contains ESET behaviour /$pat/" }
             }
-            # and it must still have a working dry run
             if ($text -notmatch '\[switch\]\$WhatIf') { $fail += "$($f.Name): no explicit -WhatIf switch" }
-          }
-          # the full variant must still carry the ESET handling and the dry run
-          foreach ($f in $full) {
-            $text = Get-Content -Raw $f.FullName
-            if ($text -notmatch 'eset-remove-guide') { $fail += "$($f.Name): lost the ESET guide handling" }
-            if ($text -notmatch '\[switch\]\$WhatIf') { $fail += "$($f.Name): no explicit -WhatIf switch" }
-          }
-          # no generated variant may keep its region markers
-          foreach ($f in $rev) {
-            $text = Get-Content -Raw $f.FullName
             if ($text -match '#region eset') { $fail += "$($f.Name): leftover generator marker" }
           }
           if ($fail.Count -gt 0) { $fail | ForEach-Object { Write-Host "::error::$_" }; exit 1 }
-          Write-Host 'revert-variant allocation OK'
+          Write-Host 'revert-variant contract OK'
 
-      # policy/ is generated output; a malformed policy would fail at install time
-      # on the user's PC, which is the worst place to find out.
       - name: Policy inventory check
         run: |
           $variants = @(Get-ChildItem -Path 'policy/variants' -Filter '*.cip' -File)
@@ -186,7 +164,9 @@ jobs:
       # ESET (website) list. build/build-release.sh is the single definition of that layout and asserts it on
       # the real ZIP it produces, so the mapping cannot drift from the docs. This step runs that build.
       # (bash is present on the Windows runners; the script only uses coreutils + zip.)
-      - name: Two-program split contract (build + assert)
+      # build/build-release.sh is the single definition of the release layout and asserts it on the real ZIP
+      # it produces. (bash is present on the Windows runners; the script only uses coreutils + zip.)
+      - name: Release layout contract (build + assert)
         shell: bash
         run: |
           # zip is not preinstalled on windows-latest. If it is absent, install it rather than
@@ -198,48 +178,25 @@ jobs:
           zip -v >/dev/null 2>&1 || { echo "::error::zip is unavailable on this runner"; exit 1; }
           ./build/build-release.sh
 
-      # A window writes output with Say(), which colours lines via $log.SelectionColor - a RichTextBox-only
-      # property. It shipped once against a plain TextBox, so the FIRST coloured line threw "The property
-      # 'SelectionColor' cannot be found on this object" and aborted the rest of the run: the clipboard copy,
-      # the folder open and the ESET launch never happened, and the failure looked like the ESET list was
-      # broken. Catch that class of mismatch statically.
-      - name: WinForms control contract (SelectionColor needs RichTextBox)
+      # The window (kit/) is the script-gui WPF kit: its own checks (house rules, catalog, prompts, window load)
+      # plus the call-parity test that drives the real catalog against a stub engine. Both run in Windows
+      # PowerShell 5.1 whatever the matrix shell is, because the kit targets 5.1.
+      - name: Window (script-gui kit) checks and call parity
         run: |
-          $fail = @()
-          foreach ($f in (Get-ChildItem -Path 'kits' -Recurse -Filter '*.ps1' -File)) {
-            $text = Get-Content -Raw $f.FullName
-            if ($text -notmatch 'SelectionColor') { continue }
-            if ($text -match 'New-Object\s+Windows\.Forms\.TextBox') {
-              $fail += "$($f.Name): uses a TextBox but sets SelectionColor (RichTextBox-only property)"
-            }
-            if ($text -notmatch 'New-Object\s+Windows\.Forms\.RichTextBox') {
-              $fail += "$($f.Name): sets SelectionColor but never creates a RichTextBox"
-            }
-            # the colouring must be non-load-bearing: losing it may not abort the run
-            if ($text -notmatch '(?s)if \(\$color\) \{\s*(?:#[^\r\n]*\s*)*try \{') {
-              $fail += "$($f.Name): the colour block is not wrapped in try/catch - a cosmetic failure can abort the run"
-            }
-          }
-          if ($fail.Count -gt 0) { $fail | ForEach-Object { Write-Host "::error::$_" }; exit 1 }
-          Write-Host 'winforms control contract OK'
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File kit/tests/gui/Test-Gui.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/Test-GuiCallParity.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Release ZIP matches committed source bytes
         run: |
           $version = (Get-Content -Raw VERSION).Trim()
-          python tests/verify-release-source.py "dist/full-kit-eset-$version.zip"
+          python tests/verify-release-source.py "dist/remote-tools-block-windows-$version.zip"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: ESET handoff and button-recovery regressions
-        run: |
-          ./tests/Test-EsetHandoff.ps1
-          ./tests/Test-EsetButtonRecovery.ps1
-
-      - name: Import workflow regressions (real WinForms and clipboard)
-        run: ./tests/Test-ImportWorkflow.ps1
 
       - name: Upload test kit
         if: matrix.shell == 'pwsh'
         uses: actions/upload-artifact@v4
         with:
-          name: blocker-import-test-kit
-          path: dist/full-kit-eset-*.zip*
+          name: remote-tools-block-windows-test-kit
+          path: dist/remote-tools-block-windows-*.zip*
