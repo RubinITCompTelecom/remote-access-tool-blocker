@@ -35,8 +35,6 @@ $answer = ''
 $question = ''
 $i = [array]::IndexOf($args, '-Action')
 $action = $(if ($i -ge 0 -and $i + 1 -lt $args.Count) { $args[$i + 1] } else { '' })
-if ($action -eq 'Block') { $question = 'Apply the block now? [y/N]' }
-if ($action -eq 'Test') { $question = 'Install test mode now? [y/N]' }
 if ($action -eq 'Undo') { $question = 'Remove the program block from this PC? [y/N]' }
 Write-Host 'LOG: C:\stub\RmmAppControl.log'
 Write-Host 'STATE: stub state'
@@ -120,8 +118,10 @@ Import-Module (Join-Path $RepoRoot 'kit\gui\Gui.Core.psm1') -Force
 $root1 = New-StubTool '1' 'Block-The-Programs.ps1'
 
 $cat = Get-GuiCatalog -Path (Join-Path $root1 'gui\steps.json')
-$ask = @(ConvertTo-GuiItems $cat.Asks.Choose.Checks)
+$ask = @(ConvertTo-GuiItems $cat.Asks.ChooseBlock.Checks)
 Check ((@($ask | Where-Object { $_.Checked } | ForEach-Object { $_.Key }) -join ',') -eq 'TeamViewer,AnyDesk,RustDesk') 'TeamViewer, AnyDesk and RustDesk start ticked (blocked)'
+Check (((@(ConvertTo-GuiItems $cat.Asks.ChooseTest.Checks) | Where-Object { $_.Checked } | ForEach-Object { $_.Key }) -join ',') -eq 'TeamViewer,AnyDesk,RustDesk') 'test mode starts with the same ticks'
+Check ($cat.Asks.ChooseBlock.AcceptText -eq 'Block') 'the tick-box button itself says Block (one click)'
 Check (@($ask | Where-Object { $_.Key -eq 'Splashtop' -and -not $_.Checked }).Count -eq 1) 'Splashtop starts unticked (allowed)'
 Check ((@(Get-GuiModes -Catalog $cat | ForEach-Object { $_.Name }) -join ',') -eq 'Block,Status,Test,Undo') 'modes: Block, Status, Test, Undo'
 
@@ -129,31 +129,23 @@ $r = Invoke-Run -Root $root1 -Mode Status
 Check (Same $r.Calls @('-Action Status|')) 'Status: one read-only call'
 Check ($r.Session.Vars['State'] -eq 'stub state') 'Status: the state line is captured for the results panel'
 
-$r = Invoke-Run -Root $root1 -Mode Block -Ask $defaults -Button 0
-Check (Same $r.Calls @('-Action Block -BlockTeamViewer -BlockAnyDesk -BlockRustDesk|y', '-Action Status|')) 'Block, default ticks, Block clicked: T1A1S0R1 is applied, then the status is shown'
+$r = Invoke-Run -Root $root1 -Mode Block -Ask $defaults
+Check (Same $r.Calls @('-Action Block -BlockTeamViewer -BlockAnyDesk -BlockRustDesk|', '-Action Status|')) 'Block, default ticks, one click on Block: T1A1S0R1 is applied with no second question, then the status'
 Check ((Get-GuiFinalStatus $r.Session) -eq 0 -and -not $r.Session.Stopped) 'Block: the run finishes cleanly'
 
-$r = Invoke-Run -Root $root1 -Mode Block -Ask @{ TeamViewer = $false; AnyDesk = $true; RustDesk = $false; Splashtop = $true } -Button 0
-Check (Same $r.Calls @('-Action Block -BlockAnyDesk -BlockSplashtop|y', '-Action Status|')) 'Block, custom ticks: only the ticked tools are passed'
-
-$r = Invoke-Run -Root $root1 -Mode Block -Ask $defaults -Button 1
-Check (Same $r.Calls @('-Action Block -BlockTeamViewer -BlockAnyDesk -BlockRustDesk|n', '-Action Status|')) 'Block, "Do not block" clicked: the engine gets n'
-Check ((Get-GuiFinalStatus $r.Session) -eq 0) 'Block declined: counted as declined, not as a failure'
-Check (@($r.Session.Results | Where-Object { $_.Message -like 'Not installed - you declined*' }).Count -eq 1) 'Block declined: recorded as declined'
-
-$r = Invoke-Run -Root $root1 -Mode Block -Ask $defaults -Button $null
-Check (Same $r.Calls @('-Action Block -BlockTeamViewer -BlockAnyDesk -BlockRustDesk|n', '-Action Status|')) 'Block, confirmation closed with X: the engine gets n, never y'
+$r = Invoke-Run -Root $root1 -Mode Block -Ask @{ TeamViewer = $false; AnyDesk = $true; RustDesk = $false; Splashtop = $true }
+Check (Same $r.Calls @('-Action Block -BlockAnyDesk -BlockSplashtop|', '-Action Status|')) 'Block, custom ticks: only the ticked tools are passed'
 
 $r = Invoke-Run -Root $root1 -Mode Block -Ask $null
-Check (Same $r.Calls @('-Action Status|')) 'Block, choices cancelled: the engine is not run, only the status'
+Check (Same $r.Calls @('-Action Status|')) 'Block, tick dialog cancelled or closed: the engine is not run, only the status'
 Check (@($r.Session.Results | Where-Object { $_.Status -eq 'Skipped' }).Count -eq 1) 'Block cancelled: the step is recorded as skipped'
 
-$r = Invoke-Run -Root $root1 -Mode Block -Ask $defaults -Button 0 -Rc 5 -RcAction Block
-Check (Same $r.Calls @('-Action Block -BlockTeamViewer -BlockAnyDesk -BlockRustDesk|y')) 'Block fails (exit 5): the run stops, nothing else runs'
+$r = Invoke-Run -Root $root1 -Mode Block -Ask $defaults -Rc 5 -RcAction Block
+Check (Same $r.Calls @('-Action Block -BlockTeamViewer -BlockAnyDesk -BlockRustDesk|')) 'Block fails (exit 5): the run stops, nothing else runs'
 Check ($r.Session.Stopped -and (Get-GuiFinalStatus $r.Session) -eq 5) 'Block fails: the failure is the final status'
 
-$r = Invoke-Run -Root $root1 -Mode Test -Ask $defaults -Button 0
-Check (Same $r.Calls @('-Action Test -BlockTeamViewer -BlockAnyDesk -BlockRustDesk|y', '-Action Status|')) 'Test mode: audit with the same choices, then the status'
+$r = Invoke-Run -Root $root1 -Mode Test -Ask $defaults
+Check (Same $r.Calls @('-Action Test -BlockTeamViewer -BlockAnyDesk -BlockRustDesk|', '-Action Status|')) 'Test mode: audit with the chosen tools, no second question, then the status'
 
 $r = Invoke-Run -Root $root1 -Mode Undo -Button 0
 Check (Same $r.Calls @('-Action Undo|y', '-Action Status|')) 'Undo, Remove clicked: removed, then the status'

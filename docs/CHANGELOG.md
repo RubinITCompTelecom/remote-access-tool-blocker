@@ -1,51 +1,58 @@
+## 2026.12.10.3 - Block is one click
+
+- Block and Test mode no longer ask a second question. Pressing Block (or Install test mode) in the tick-box dialog
+  installs it, and Cancel or closing the dialog changes nothing. Before this, the dialog said Continue and the
+  script then asked "Apply the block now? [y/N]", so Block took two clicks.
+- Undo still asks `[y/N]`, and the desktop Unblock shortcut still warns and asks.
+
 ## 2026.12.10.2 - Block / Unblock shortcuts on the desktop
 
-- **Blocking now puts two shortcuts on the shared desktop:** **Block Remote Access** (puts the block back with the
-  same choices, no question) and **Unblock Remote Access** (warns about scam callers, asks `[y/N]`, then runs the
-  undo tool, which backs up first). Both are marked Run as administrator and run
-  `C:\RemoteAccessToolBlocker\Remote-Access-Toggle.ps1`; the choices are kept in `choices.txt` there.
-- `C:\RemoteAccessToolBlocker` is now locked to Administrators + SYSTEM (Users read only), and checked afterwards:
-  before, it inherited C:\'s default ACL, so any signed-in user could change the undo tool an administrator runs.
-  Lock and Run-as-administrator bit follow remote-access-tool-blocker-script's tested code.
-- A shortcut failure never undoes the block: the last step says why, and Block can be run again.
-- `Install-RmmAppControl` 2026-12-10.1: run from `C:\RemoteAccessToolBlocker` itself (the Block shortcut), it no
-  longer tries to re-install the undo tool onto itself.
-- Test: `tests/Test-DesktopShortcuts.ps1` (16 checks without admin; on CI, as admin, the full install of the
-  folder lock and both shortcuts against a stand-in folder).
+- Blocking now puts two shortcuts on the shared desktop. Block Remote Access puts the block back with the same
+  choices and doesn't ask. Unblock Remote Access warns about scam callers, asks `[y/N]`, then runs the undo tool,
+  which backs up first. Both are marked Run as administrator and run
+  `C:\RemoteAccessToolBlocker\Remote-Access-Toggle.ps1`. The choices are kept in `choices.txt` in that folder.
+- `C:\RemoteAccessToolBlocker` is now locked to Administrators and SYSTEM (Users can only read), and the lock is
+  checked after it's set. It used to inherit C:\'s default permissions, so any signed-in user could change the undo
+  tool that an administrator runs. The lock and the Run-as-administrator bit reuse the tested code from
+  remote-access-tool-blocker-script.
+- If the shortcuts can't be created, the block stays installed. The last step says why, and running Block again
+  retries.
+- `Install-RmmAppControl` 2026-12-10.1 no longer tries to copy the undo tool onto itself when it's run from
+  `C:\RemoteAccessToolBlocker` (which is what the Block shortcut does).
+- New test, `tests/Test-DesktopShortcuts.ps1`: 16 checks without admin rights. On CI, which runs as admin, it also
+  installs the folder lock and both shortcuts against a stand-in folder.
 
-Validation limits: the shortcuts were not yet double-clicked on a live PC (UAC prompt, real policy install and
-removal).
+Not yet checked: double-clicking the shortcuts on a live PC (the UAC prompt, a real block and unblock).
 
-## 2026.12.10.1 - New window (Script-Gui-Architecture); ESET list moved to its own repository
+## 2026.12.10.1 - New window; ESET list moved to its own repository
 
-- **The window is rebuilt on the [Script-Gui-Architecture](https://github.com/pupontech/Script-Gui-Architecture)
-  kit (revision 2026-12-10.1):** step list, live console, dialogs, light and dark themes, small-screen layout,
-  not-on-power warning, a "How to use this tool" page and the Rubinit.net / pupontech.com credit line. The old
-  WinForms window is gone.
+- The window is rebuilt on the [Script-Gui-Architecture](https://github.com/pupontech/Script-Gui-Architecture) kit
+  (revision 2026-12-10.1). It has a step list, a live console, dialogs, light and dark themes, a small-screen
+  layout, a not-on-power warning, a How to use this tool page and the Rubinit.net / pupontech.com credit line. The
+  old WinForms window is gone.
 - The window holds no blocking logic. Its four choices (Block, Show status and recent blocks, Test mode, Undo) run
-  one console engine, `kit/Block-The-Programs.ps1` (`-Action Status|Block|Test|Undo` plus `-BlockTeamViewer`,
-  `-BlockAnyDesk`, `-BlockSplashtop`, `-BlockRustDesk`), named in `kit/gui/steps.json`.
-- **Every change now asks first, in the engine:** Block and Test print what will be installed and what it replaces,
-  then ask `[y/N]`; Undo asks too. Closing a confirmation dialog always answers no. Declining exits 10 and changes
-  nothing.
-- **Change:** the tick boxes start at the defaults (TeamViewer, AnyDesk, RustDesk blocked; Splashtop allowed)
-  instead of the installed choices. Block and Test print the installed choices and say when the new choices
-  replace them, before the confirmation.
-- **The ESET website list (program 2) moved to its own repository,
-  [remote-access-tool-blocker-eset](https://github.com/pupontech/remote-access-tool-blocker-eset)**, with its window,
-  generators, ESET-aware undo tool, import guide and the HIPS prototype. This repository is the Windows App
-  Control block only, and ESET-free.
-- The release is one ZIP, `remote-tools-block-windows-<version>.zip`: the window, the engine, the App Control
-  scripts, the policies and the Windows-only undo tool. `full-kit-eset-*.zip` and the `kits/windows-only` copy of
-  the window are retired; `kits/1` is now `kit/`.
-- The weekly LOLRMM watch now covers the App Control rules only; the ESET website baseline files were removed from
+  one console script, `kit/Block-The-Programs.ps1`, with `-Action Status|Block|Test|Undo` and the switches
+  `-BlockTeamViewer`, `-BlockAnyDesk`, `-BlockSplashtop` and `-BlockRustDesk`, as listed in `kit/gui/steps.json`.
+- In this release every change asked first, in the script: Block and Test printed what would be installed and what
+  it replaced, then asked `[y/N]`, and Undo asked too. Closing a confirmation dialog always meant no, and declining
+  exited 10 with nothing changed. (2026.12.10.3 dropped the question for Block and Test.)
+- The tick boxes now start at the defaults (TeamViewer, AnyDesk and RustDesk blocked, Splashtop allowed), not at the
+  choices already installed. Block and Test print the installed choices and say when the new ones replace them.
+- The ESET website list, which was program 2, moved to its own repository,
+  [remote-access-tool-blocker-eset](https://github.com/pupontech/remote-access-tool-blocker-eset), with its window,
+  generators, ESET-aware undo tool, import guide and the HIPS prototype. This repository is now the Windows App
+  Control block only, with no ESET in it.
+- The release is one ZIP, `remote-tools-block-windows-<version>.zip`, holding the window, its script, the App
+  Control scripts, the policies and the Windows-only undo tool. `full-kit-eset-*.zip` and the `kits/windows-only`
+  copy of the window are retired, and `kits/1` is now `kit/`.
+- The weekly LOLRMM watch covers the App Control rules only. The ESET website baseline files were removed from
   `data/lolrmm-baseline/`.
-- Tests: `kit/tests/gui/Test-Gui.ps1` (the kit's checks) and `tests/Test-GuiCallParity.ps1` (every mode through
-  the real catalog against a stub engine: exact arguments, answers, declines, failures). CI runs both and checks
-  the release ZIP byte for byte against the source.
+- Tests: `kit/tests/gui/Test-Gui.ps1` (the kit's own checks) and `tests/Test-GuiCallParity.ps1`, which drives every
+  mode through the real catalog against a stub script and checks the exact arguments, answers, declines and
+  failures. CI runs both and checks the release ZIP byte for byte against the source.
 
-Validation limits: the window's Block / Test / Undo were run against a stub engine, not on a live PC; the UAC
-relaunch and a 125-150% scaled screen are still to be checked on a real PC.
+Not yet checked: Block, Test and Undo through the window were run against a stub script, not on a live PC. The UAC
+relaunch and a 125-150% scaled screen still need a real PC.
 
 ## Unreleased - LOLRMM catalogue watch; block by default
 
@@ -118,14 +125,14 @@ open. All three are now **`START-HERE.bat`**, so the answer is the same in every
 
 The name is unambiguous because the programs live in separate folders, and the elevation relaunch uses `%~f0`, so
 the launchers were already rename-safe. The helper launchers that code calls by name (`Run-RmmAppControl.bat`,
-`Run-Revert.bat`, `Run-LolrmmUrlList.bat`) are **unchanged** — renaming those would break the scripts that invoke
+`Run-Revert.bat`, `Run-LolrmmUrlList.bat`) are unchanged, because renaming them would break the scripts that invoke
 them. The scripts and docs that named the old launchers were updated, and the CI launcher contract now asserts
 `kits/*/START-HERE.bat`.
 
 ### Fixed: program 1 no longer hands out ESET removal steps
 
 The split exposed a real defect. Program 1 shipped the *shared* revert tool, and `Install-RmmAppControl` installs
-the ESET-aware variant whenever it is present — so a PC that has **no antivirus at all** still got
+the ESET-aware variant whenever it is present. So a PC with no antivirus at all still got
 `docs\eset-remove-guide.txt` copied into `C:\RemoteAccessToolBlocker`. That is precisely the bug already fixed once
 for the Windows-only kit ("a Windows-only deployment was told to go un-block something it had never blocked"), on
 a new path.
@@ -134,7 +141,7 @@ The undo tool is now split along the same line as the programs:
 
 - **Program 1** ships and installs the **ESET-free** variant (`…-WinOnly`). No ESET guide, no ESET steps.
 - **Program 2** ships `revert/Install-ESET-Revert.v*.ps1`, which installs the **ESET-aware** variant and the guide
-  when it builds a list — the only moment an ESET layer actually exists. It removes the ESET-free copy at the same
+  when it builds a list, which is the only moment an ESET layer exists. It removes the ESET-free copy at the same
   time, so exactly one variant is ever present.
 
 Verified by running it, not reading it: program 1's installer resolves to the WinOnly variant (winOnly=1, full=0)
@@ -142,15 +149,15 @@ and program 2's to the full one (winOnly=0, full=1) against the **extracted rele
 over a folder holding the WinOnly variant removes that copy and leaves the full one plus `docs\eset-remove-guide.txt`.
 The switch-over was run for real against a synthetic install directory.
 
-Two defects were found that way. `Install-ESET-Revert` crashed writing its `README.txt` — `$readme = @()` is a
+Two defects were found that way. `Install-ESET-Revert` crashed writing its `README.txt`: `$readme = @()` is a
 fixed-size array, so `.Add()` threw *"Collection was of a fixed size"*; it now uses a generic `List[string]`, the
 same pattern the other installer already used. And the whole layout is now produced by
 `build/build-release.sh`, which CI runs and asserts on the real ZIP, so the mapping cannot drift from the docs.
 
 ### Changed: the full kit is now two separate programs, in folders `1` and `2`
 
-The full kit was one window doing two unrelated jobs — Windows App Control (the program blocker) and the ESET
-website list — which forced the ESET steps, the ESET guide and the ESET wording onto every deployment, including
+The full kit was one window doing two unrelated jobs, Windows App Control (the program blocker) and the ESET
+website list. That forced the ESET steps, the ESET guide and the ESET wording onto every deployment, including
 the ones with no ESET at all.
 
 It is now two independent programs:
@@ -165,7 +172,7 @@ It is now two independent programs:
 - Program 1's UNDO no longer walks through ESET removal steps. Program 2 reports the list's entry count in its own
   status line instead.
 - Each program has its own ticks, so the tools you leave out are left out of that program's job.
-- The Windows-only kit (`remote-tools-block-windows`) is unchanged — it was already App Control only.
+- The Windows-only kit (`remote-tools-block-windows`) is unchanged. It was already App Control only.
 - `kits/full/` is gone; the combined `START-HERE.bat` window no longer exists.
 
 Enforced by a new CI contract: it fails the build if program 1 gains any ESET behaviour, if program 2 gains any App
@@ -173,8 +180,8 @@ Control reference, if either program loses its core, or if program 2's launcher 
 
 ### Added: an "Open the list folder" button (program 2)
 
-The ESET paste is the one step that cannot be automated, and the program only showed the import file's path as text —
-something the operator has to read and then navigate to by hand. Program 2 now carries **Open the list folder**,
+The ESET paste is the one step that cannot be automated, and the program only showed the import file's path as text,
+which the operator had to read and then navigate to by hand. Program 2 now carries **Open the list folder**,
 which opens Explorer at `%USERPROFILE%\LOLRMM-UrlList\latest` with `eset-blocked-urls.txt` already selected, so it is
 one click from ESET's **Import** dialog. Pressed before a list exists it says so and names the path it *will* write,
 instead of opening nothing.
@@ -182,7 +189,7 @@ instead of opening nothing.
 **BUILD** also opens the folder for you on the clipboard-failure path, since the file is the route that always works.
 
 Verified by running the real generator the way the program invokes it (`-OutDir` at that exact path): 406 entries,
-no BOM, `anydesk.com` present, Splashtop excluded — so the file the button selects is the one ESET imports.
+no BOM, `anydesk.com` present, Splashtop excluded. So the file the button selects is the one ESET imports.
 
 ### Fixed: the ESET list did not appear to arrive
 
@@ -195,14 +202,14 @@ Two independent defects, either of which alone makes the list look like it vanis
 $UrlOut = Join-Path $env:USERPROFILE 'LOLRMM-UrlList\latest'
 ```
 
-If `USERPROFILE` is unset (service accounts, some elevated/RDP contexts) that throws — and it sits **before** the
+If `USERPROFILE` is unset (service accounts, some elevated/RDP contexts) that throws, and it sits before the
 form is constructed and before BLOCK is wired, so the window never opens and BLOCK appears to do nothing. The
 launcher starts the window hidden, so there is no visible error either. The folder is now resolved defensively and
 falls back to a folder beside the script.
 
 **2. The list was written somewhere nobody was told about, and the clipboard was assumed to work.** The window
 printed "list copied to the clipboard" without checking, and never disclosed where the file was. `Set-Clipboard`
-returns nothing and can fail or write to a *different* session's clipboard when the process runs elevated — so the
+returns nothing and can fail or write to a *different* session's clipboard when the process runs as administrator. So the
 success message could be false while `eset-blocked-urls.txt` sat in an unmentioned folder. Now it:
 
 - **always prints the import file path** and the entry count in the window,
@@ -224,7 +231,7 @@ without `USERPROFILE` falling back instead of crashing.
 ### Windows-only kit: its removal tool no longer has the ESET part
 
 The Windows-only kit installs no ESET layer, but the shared revert tool unconditionally opened ESET, printed ESET
-removal steps and shipped the ESET guide — so a Windows-only deployment was told to go un-block something it had
+removal steps and shipped the ESET guide, so a Windows-only deployment was told to go un-block something it had
 never blocked. Fixed by generating two variants from one source:
 
 | Kit | Variant installed | Behaviour |
@@ -232,7 +239,7 @@ never blocked. Fixed by generating two variants from one source:
 | Windows-only | `Revert-RemoteAccessBlock-WinOnly.v*.ps1` | App Control removal only. No ESET window, no ESET steps, no guide, and it does not read the `LOLRMM-UrlList` folder at all. |
 | Full (ESET) | `Revert-RemoteAccessBlock.v*.ps1` | Removes the policy and walks through taking the website list back out of ESET. |
 
-- The installer picks the variant the kit ships, and **removes the other variant** if a previous install used it —
+- The installer picks the variant the kit ships, and **removes the other variant** if a previous install used it,
   so a PC moved to Windows-only can never keep an ESET-capable script.
 - The ESET guide is not installed on the Windows-only path; its `docs\` folder is not created at all.
 - Each variant writes a matching `README.txt`, so the instructions on the PC match what that script does.
@@ -243,21 +250,21 @@ actions (no ESET line in the output, no ESET-named file anywhere in the install,
 backup), while the full copy still presents the ESET guide and steps. Switching kits in both directions leaves
 exactly one variant installed.
 
-### Fixed the dry run — `-WhatIf` did not work
+### Fixed the dry run: `-WhatIf` did not work
 
 `-WhatIf` was documented in the README, the release notes, the script's own help and the launcher comments, but it
-was **not a parameter at all**: `[CmdletBinding()]` alone does not add it to a script, so the switch failed to
+wasn't a parameter at all. `[CmdletBinding()]` alone does not add it to a script, so the switch failed to
 bind with *"A parameter cannot be found that matches parameter name 'WhatIf'"*. The one guardrail that shows what a
 revert would do without changing anything was unusable.
 
 Making it exist via `SupportsShouldProcess` was tried and rejected: that works, but makes PowerShell intercept every
 `ShouldProcess`-aware cmdlet the script calls (`New-Item`, `Add-Content`, `Set-Content`, …) and emit its own
 framework chatter, burying the dry run the operator is meant to read. `-WhatIf` is now an explicit switch driving
-the same guard — nothing is written when it is set, with readable output.
+the same guard. Nothing is written when it is set, with readable output.
 
 Three further defects surfaced only once the dry run actually ran:
 
-- **A crash on the dry-run path**: `Say '[dry run] would write a log line to ' $LogFile` does not concatenate — the
+- A crash on the dry-run path. `Say '[dry run] would write a log line to ' $LogFile` does not concatenate: the
   path bound to `-ForegroundColor` and died with *"Cannot convert value '…\Revert.log' to type System.ConsoleColor"*.
   Fixed at all three sites by parenthesising the expression.
 - **`$env:USERPROFILE` unguarded** in the ESET-only backup loop, so a host without it died with a bare null-`Path`
@@ -269,26 +276,26 @@ Three further defects surfaced only once the dry run actually ran:
 
 ### Standalone revert / restore tool (`C:\RemoteAccessToolBlocker`)
 
-- **`revert/` — a self-contained undo tool** (`Run-Revert.bat` + `Revert-RemoteAccessBlock`). Applying a block now
+- `revert/` is a self-contained undo tool (`Run-Revert.bat` + `Revert-RemoteAccessBlock`). Applying a block now
   installs a copy of it to `C:\RemoteAccessToolBlocker` on the PC, so the block can be removed later without the
   original kit, the network, or the repository.
-- **Revert**: backs up the installed policy, its toggles and mode, the generated ESET lists and a machine summary
+- Revert backs up the installed policy, its toggles and mode, the generated ESET lists and a machine summary
   into `backups\<timestamp>\` (one dated folder per revert, never overwritten), then removes the App Control policy
   and opens ESET with a removal guide. The repository path is untouched.
-- **Restore**: `-Restore` lists the dated backups and re-installs the policy with its original toggles, so the block
+- Restore (`-Restore`) lists the dated backups and re-installs the policy with its original toggles, so the block
   can be put back without the kit.
 - **`-WhatIf`** dry-runs the whole thing and reaches neither removal call.
 - **`-NoPause`** for remote/unattended use; **`-RemoveFolder`** to delete the folder and backups afterwards,
   refusing unless the folder is actually named `RemoteAccessToolBlocker`.
 - Shipped inside both kit ZIPs and wired into `Install-RmmAppControl`, which copies it after a successful
   Enforce/Audit install and takes a dated backup of any previous install first.
-- The ESET website list remains a manual removal — ESET exposes no scriptable interface for it — so the tool backs
+- The ESET website list remains a manual removal, because ESET exposes no interface a script can use. The tool backs
   up the generated list, opens ESET and prints the exact clicks, including a warning for the case where the entries
   went into ESET's own built-in list rather than a list you created.
 
 Verified by execution, not inspection: both the repo layout and an extracted release ZIP install the tool
 correctly; policies land at `policy\variants\` with all 32 variants; a repeat install backs up the previous
-backups instead of clobbering them. Three defects were found and fixed that way — the release-ZIP layout was never
+backups instead of clobbering them. Three defects were found and fixed that way: the release-ZIP layout was never
 detected, the ESET guide never copied, and the policies landed double-nested because `-LiteralPath` does not expand
 a `*` glob.
 
@@ -297,7 +304,7 @@ a `*` glob.
 First public release. The work below was done as a single continuous effort on 2026-10-07, 2026-10-08 and
 2026-10-11, so the history is recorded by date rather than by release tag.
 
-### 2026-10-11 — App Control layer, ESET website list, front end (v3)
+### 2026-10-11: App Control layer, ESET website list, front end (v3)
 
 - **Windows App Control layer added.** `Build-RmmAppControl` turns the LOLRMM code-signing certificates into a
   deny policy on top of Microsoft's `AllowAll.xml` template. Leaf and publisher rules per vendor, so renewal under
@@ -308,7 +315,7 @@ First public release. The work below was done as a single continuous effort on 2
 - **ESET website list** (`Get-LolrmmUrlList`, v1). Catalogue domains to an ESET import file (~406 masks) with
   shared-platform safety filtering, tiered optional entries, and review CSVs. Read-only.
 - **Unified front end** (`RmmBlocker` window). BLOCK / UNDO / Test mode / Refresh status, with checkbox toggles.
-- **Toggle support, v2** — TeamViewer, AnyDesk and Splashtop switchable per PC, with all eight combinations
+- **Toggle support, v2.** TeamViewer, AnyDesk and Splashtop switchable per PC, with all eight combinations
   pre-built so Windows Home PCs can switch without ConfigCI. The installed combination is written into the policy
   name and read back by the window.
 - **RustDesk toggle and file-name rule, v3.** RustDesk is not in the catalogue; its certificate was taken from the
@@ -318,13 +325,13 @@ First public release. The work below was done as a single continuous effort on 2
 - **Windows-only kit** (`remote-tools-block-windows`), the same window without the ESET steps, sharing the policy
   ID so either kit replaces the other's install.
 
-### 2026-10-08 — ESET HIPS path list
+### 2026-10-08: ESET HIPS path list
 
 - Prototype (`Get-LolrmmHipsList`) turning the catalogue into ESET HIPS path lists, with disk scanning,
   confidence ratings and a skipped-items report. Read-only. Superseded by the App Control layer, because path
-  rules miss portable and renamed copies — kept in `src/eset/` as experimental.
+  rules miss portable and renamed copies. Kept in `src/eset/` as experimental.
 
-### 2026-10-07 — HIPS prototype
+### 2026-10-07: HIPS prototype
 
 - First prototype (`archive/eset-hips-poc`), automating the evidence-gathering steps of a manual ESET HIPS rule
   test: hash verification, private evidence folders, `ecmd /getcfg` exports before and after a hand-made rule,
@@ -335,7 +342,6 @@ First public release. The work below was done as a single continuous effort on 2
 
 Read [`docs/testing.md`](docs/testing.md) for the full picture. In short:
 
-- **Verified on a real PC:** the policy loads; audit logged AnyDesk, TeamViewer and ScreenConnect (3076);
-  enforcement blocked AnyDesk (3077); the ESET URL import worked.
-- **Not yet observed on a PC:** a RustDesk block; the window buttons being clicked by an automated test; Windows
-  Home behaviour.
+- Checked on a real PC: the policy loads, audit mode logged AnyDesk, TeamViewer and ScreenConnect (3076),
+  enforcement blocked AnyDesk (3077), and the ESET URL import worked.
+- Not yet seen on a PC: a RustDesk block, the window buttons clicked by an automated test, and Windows Home.

@@ -43,9 +43,9 @@
     }
   },
   "Asks": {
-    "Choose": {
-      "Title": "Which tools to block",
-      "Message": "Ticked = blocked on this PC. Untick a tool the customer really uses for their own IT support.\r\n\r\nScreenConnect and about 50 other remote-access tools are always blocked.\r\nNothing changes until you confirm in the next box.",
+    "ChooseBlock": {
+      "Title": "Block the programs",
+      "Message": "Ticked = blocked on this PC. Untick a tool the customer really uses for their own IT support.\r\n\r\nScreenConnect and about 50 other remote-access tools are always blocked. Pressing Block installs the block now.",
       "Checks": [
         {
           "Key": "TeamViewer",
@@ -70,59 +70,41 @@
       ],
       "Sets": "DoChange",
       "Default": false,
-      "AcceptText": "Continue",
+      "AcceptText": "Block",
+      "RefuseText": "Cancel"
+    },
+    "ChooseTest": {
+      "Title": "Install test mode",
+      "Message": "Choose the same tools as you would block. Test mode only logs what WOULD be blocked; nothing is blocked.\r\nIf the block is installed now, test mode replaces it.",
+      "Checks": [
+        {
+          "Key": "TeamViewer",
+          "Text": "TeamViewer",
+          "Checked": true
+        },
+        {
+          "Key": "AnyDesk",
+          "Text": "AnyDesk",
+          "Checked": true
+        },
+        {
+          "Key": "RustDesk",
+          "Text": "RustDesk",
+          "Checked": true
+        },
+        {
+          "Key": "Splashtop",
+          "Text": "Splashtop - also blocks the Splashtop used for support. Connected through Splashtop? You lose this PC after it restarts.",
+          "Checked": false
+        }
+      ],
+      "Sets": "DoChange",
+      "Default": false,
+      "AcceptText": "Install test mode",
       "RefuseText": "Cancel"
     }
   },
   "Prompts": [
-    {
-      "Id": "ApplyBlock",
-      "Needles": [
-        "Apply the block now? [y/N]"
-      ],
-      "Scripts": [
-        "Block-The-Programs.ps1"
-      ],
-      "Title": "Apply the block",
-      "Message": "The remote-access programs listed above will be blocked on this PC.\r\nCopies that are already running keep running until they are closed.",
-      "DetailLines": 8,
-      "Buttons": [
-        {
-          "Text": "Block",
-          "Send": "y"
-        },
-        {
-          "Text": "Do not block",
-          "Send": "n"
-        }
-      ],
-      "Refuse": "n",
-      "Lock": true
-    },
-    {
-      "Id": "ApplyTest",
-      "Needles": [
-        "Install test mode now? [y/N]"
-      ],
-      "Scripts": [
-        "Block-The-Programs.ps1"
-      ],
-      "Title": "Install test mode",
-      "Message": "The rules will be installed in audit mode: nothing is blocked, Windows only logs what would be.\r\nIf the block is installed now, test mode replaces it.",
-      "DetailLines": 8,
-      "Buttons": [
-        {
-          "Text": "Install test mode",
-          "Send": "y"
-        },
-        {
-          "Text": "Cancel",
-          "Send": "n"
-        }
-      ],
-      "Refuse": "n",
-      "Lock": true
-    },
     {
       "Id": "ConfirmUndo",
       "Needles": [
@@ -225,23 +207,13 @@
               ]
             }
           ],
-          "Ask": "Choose",
-          "Prompts": [
-            "ApplyBlock"
-          ],
+          "Ask": "ChooseBlock",
           "When": [
             "Answer:DoChange"
           ],
           "SkipText": "Cancelled. Nothing was changed.",
           "OnNonZero": "Stop",
           "StopMessage": "The block was not installed. Read the lines above.",
-          "ExitCodes": {
-            "10": {
-              "Status": "Done",
-              "Message": "Not installed - you declined. Nothing was changed.",
-              "Counts": false
-            }
-          },
           "Capture": [
             {
               "Var": "Log",
@@ -294,23 +266,13 @@
               ]
             }
           ],
-          "Ask": "Choose",
-          "Prompts": [
-            "ApplyTest"
-          ],
+          "Ask": "ChooseTest",
           "When": [
             "Answer:DoChange"
           ],
           "SkipText": "Cancelled. Nothing was changed.",
           "OnNonZero": "Stop",
           "StopMessage": "Test mode was not installed. Read the lines above.",
-          "ExitCodes": {
-            "10": {
-              "Status": "Done",
-              "Message": "Not installed - you declined. Nothing was changed.",
-              "Counts": false
-            }
-          },
           "Capture": [
             {
               "Var": "Log",

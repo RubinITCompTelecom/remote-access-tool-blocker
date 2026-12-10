@@ -6,9 +6,9 @@
 .DESCRIPTION
   -Action Status   show whether the block is installed, which tools it blocks, and recent block events.
   -Action Block    install the block (enforce): AnyDesk, TeamViewer, ScreenConnect ... cannot start,
-                   even renamed / from an email attachment / Downloads / USB. Asks first.
-  -Action Test     install the same policy in audit mode (logs what WOULD be blocked, blocks nothing). Asks first.
-  -Action Undo     remove the block (restart the PC to finish). Asks first.
+                   even renamed / from an email attachment / Downloads / USB. Choosing the tools is the decision: no second question.
+  -Action Test     install the same policy in audit mode (logs what WOULD be blocked, blocks nothing).
+  -Action Undo     remove the block (restart the PC to finish). Asks first ([y/N]).
 
   -BlockTeamViewer / -BlockAnyDesk / -BlockSplashtop / -BlockRustDesk choose which of the four optional tools
   are blocked. Leave a switch out to allow that tool. The usual choice is TeamViewer, AnyDesk and RustDesk
@@ -260,8 +260,8 @@ if ($BlockSplashtop) {
     Write-Host '         If you are connected through Splashtop now, you lose this PC after it restarts.'
 }
 Write-Host ''
-if ($mode -eq 'Enforce') { Write-Host 'Apply the block now? [y/N]' -NoNewline } else { Write-Host 'Install test mode now? [y/N]' -NoNewline }
-if (-not (Read-Answer)) { Write-Host 'Not installed - you declined. Nothing was changed.'; exit 10 }
+# No second [y/N] here: choosing the tools (the window's Block / Install test mode button, or these switches on
+# the command line) is the decision, and blocking is the safe direction. Undo still asks.
 
 if (-not (Initialize-Policy $mode $variant)) { exit 4 }
 $rc = Invoke-Part $installer @('-Mode', $mode, '-Variant', $variant)
