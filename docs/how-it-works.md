@@ -3,6 +3,38 @@
 Technical detail behind the Windows App Control block. Read the
 [README](../README.md) first for the user-facing description.
 
+
+## What gets blocked
+
+About 55 tools from 52 vendors are always blocked, including ScreenConnect (ConnectWise Control), UltraViewer,
+Supremo, AeroAdmin, Remote Utilities, Remote Manipulator System, LiteManager, DW Service, Tactical RMM, Atera,
+NinjaRMM, Action1, Syncro, SuperOps, MeshCentral, HopToDesk, Getscreen, SimpleHelp and ISL Online. Every rule is
+listed in [`policy/signers.csv`](../policy/signers.csv).
+
+Four tools are tick boxes, because a customer's own IT support may use one:
+
+| Toggle | Tool | Default |
+|---|---|---|
+| `T` | TeamViewer | blocked |
+| `A` | AnyDesk | blocked |
+| `S` | Splashtop | allowed |
+| `R` | RustDesk | blocked |
+
+Splashtop starts allowed because a lot of IT shops support their customers with it, and blocking it cuts the shop
+off from the PC. Its tick box says so. To change the default for your own deployment, see
+[Configuration](maintaining.md#configuration).
+
+All 16 combinations are prebuilt in `policy/variants/` (enforce and audit, 32 files), so a PC that can't build a
+policy itself, such as Windows Home, can still switch between them.
+
+Some vendors aren't blocked by default because they also sign software people use on purpose: NetSupport School,
+Impero/Netop and Veyon in schools, and GoTo, Zoho, AOMEI, RealVNC, Famatech (Advanced IP Scanner), Kaseya, N-able
+and Ivanti. The vendor list is checked by hand; add these with `-IncludeOptional` when you rebuild.
+
+Some publishers are never blocked, whatever the lists say: Microsoft, Google, ESET, Adobe and similar. The upstream
+catalogue attaches unrelated certificates to a few tools, and without this guard an unattended rebuild would block
+ordinary software.
+
 ## The problem this solves
 
 ESET HIPS rules match **file paths**, so they miss a portable copy in Downloads, a renamed copy, or an email
