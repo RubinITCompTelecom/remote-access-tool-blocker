@@ -2,8 +2,6 @@
 # vibe coded use at your own risk
 # Remote Access Tool Blocker
 
-> Designed by [pupontech](https://github.com/pupontech) in collaboration with Rubin IT. A read-only mirror is kept at [RubinITCompTelecom/remote-access-tool-blocker](https://github.com/RubinITCompTelecom/remote-access-tool-blocker). Make changes in [pupontech/remote-access-tool-blocker](https://github.com/pupontech/remote-access-tool-blocker).
-
 Tech-support scammers get in by talking people into installing a real remote-support program: AnyDesk,
 TeamViewer, ScreenConnect, RustDesk and about fifty others. This stops those programs from starting on a Windows 10
 or 11 PC, even renamed or run from Downloads or a USB stick. It needs no antivirus.
@@ -63,3 +61,5 @@ the block rules change, rebuilds them, runs CI, merges and publishes a new relea
 
 Provided as is, without warranty. Not affiliated with Microsoft or any vendor named. Licensed under the Apache
 License 2.0; see [`LICENSE`](LICENSE).
+
+Designed by [pupontech](https://github.com/pupontech) in collaboration with Rubin IT. A read-only mirror is kept at [RubinITCompTelecom/remote-access-tool-blocker](https://github.com/RubinITCompTelecom/remote-access-tool-blocker). Make changes in [pupontech/remote-access-tool-blocker](https://github.com/pupontech/remote-access-tool-blocker).
