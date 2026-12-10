@@ -141,7 +141,6 @@ Laplink Everywhere
 Laplink Gold
 Lavawall
 Level
-Level.io
 LightRmmAgent
 Lite Manager
 LiteManager
@@ -156,7 +155,6 @@ ManageEngine RMM Central
 ManageEngine ServiceDesk Plus
 MEGAsync
 MeshCentral
-Microsoft Quick Assist
 Mikogo
 Minexus
 Mini RMM Agent
@@ -220,6 +218,7 @@ Pcnow
 Pcvisit
 PDQ Connect
 Pilixo
+Ping32
 PiTunnel
 Pocket Cloud (Wyse)
 Pocket Controller
@@ -240,6 +239,7 @@ RDCMan
 rdp2tcp
 RDPView
 rdpwrap
+RdViewer
 RealVNC
 Remcos
 Remmina
@@ -299,6 +299,7 @@ Splashtop
 Splashtop (Beta)
 Splashtop Remote
 SpyAnywhere
+StifleR (2Pint Software)
 SunLogin
 SuperOps
 SuperPuTTY
@@ -335,6 +336,7 @@ Visual Studio Dev Tunnel
 VIZOR
 VNC
 VNC Connect
+VS Code Remote Tunnels
 WebEx (Remote Access)
 WebRDP
 Weezo
