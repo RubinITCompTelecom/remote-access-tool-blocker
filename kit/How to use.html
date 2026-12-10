@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Block the Remote-Access Programs - how to use</title>
+<style>
+  :root { --bg: #ffffff; --fg: #1d1f24; --muted: #5b6270; --line: #d9dde4; --accent: #1f5fbf; --warn-bg: #fff4e0; --warn-fg: #7a4a00; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #17191d; --fg: #e8eaee; --muted: #a3a9b5; --line: #343943; --accent: #7fb0ff; --warn-bg: #3a2c12; --warn-fg: #ffd38a; }
+  }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 28px 0 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+  p.lead { color: var(--muted); margin-top: 0; }
+  ol, ul { padding-left: 22px; }
+  li { margin: 4px 0; }
+  code { font-family: Consolas, monospace; font-size: 14px; }
+  .note { background: var(--warn-bg); color: var(--warn-fg); padding: 10px 14px; border-radius: 6px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+<h1>Block the Remote-Access Programs</h1>
+<p class="lead">Stops AnyDesk, TeamViewer, ScreenConnect and about 50 other remote-access programs that tech-support
+scammers use. It works on a stock Windows 10 or 11 PC with no antivirus.</p>
+
+<h2>Before you start</h2>
+<ul>
+  <li>Ask the customer whether their own IT support uses TeamViewer, AnyDesk, RustDesk or Splashtop. Leave that one unticked.</li>
+  <li>If you are connected to this PC through Splashtop, do not tick Splashtop.</li>
+  <li>The window asks for administrator rights once.</li>
+</ul>
+
+<h2>Block the programs</h2>
+<ol>
+  <li>Choose <b>Block the programs</b> and press <b>Start</b>.</li>
+  <li>Tick the tools to block. TeamViewer, AnyDesk and RustDesk start ticked; Splashtop starts unticked. Press <b>Continue</b>.</li>
+  <li>Read what will be installed (and what it replaces), then press <b>Block</b>.</li>
+  <li>The last step shows the state. It should say <b>PROTECTED</b>.</li>
+</ol>
+<p>Copies already running keep running until they are closed. New starts are blocked, wherever the program is:
+renamed, in Downloads, from an email attachment or a USB stick.</p>
+
+<h2>The other choices</h2>
+<table>
+  <tr><th>Choice</th><th>What it does</th></tr>
+  <tr><td>Show status and recent blocks</td><td>Changes nothing. Shows whether the block is installed, which tools it blocks, and blocks in the last 14 days ([3077] = blocked, [3076] = would be blocked in test mode).</td></tr>
+  <tr><td>Test mode</td><td>Installs the same rules in audit mode: nothing is blocked, Windows only logs. Start AnyDesk or TeamViewer, then run Show status: it should list a [3076] line.</td></tr>
+  <tr><td>Undo</td><td>Removes the block after you confirm. Restart the PC to finish.</td></tr>
+</table>
+
+<h2>Undoing it later without this kit</h2>
+<p>Blocking also copies a standalone undo tool to <code>C:\RemoteAccessToolBlocker</code>. Run
+<code>Run-Revert.bat</code> there (it asks first) and restart the PC.</p>
+
+<h2>If something goes wrong</h2>
+<ul>
+  <li><b>The policy is missing and this PC cannot build it:</b> Windows Home cannot build the policy. Use the release ZIP, which carries the prebuilt <code>policy</code> folder.</li>
+  <li><b>The window does not open:</b> read the message in the console window behind it. <code>Run-RmmAppControl.bat</code> is the console fallback.</li>
+  <li>Every action is logged in <code>%ProgramData%\RemoteAccessToolBlocker\RmmAppControl.log</code>.</li>
+</ul>
+
+<p class="note">Blocking the tools' websites in ESET is a separate tool: <a href="https://github.com/pupontech/remote-access-tool-blocker-eset">remote-access-tool-blocker-eset</a>.</p>
+</main>
+</body>
+</html>

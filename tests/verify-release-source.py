@@ -1,9 +1,23 @@
-"""Verify full-kit ZIP payloads byte-for-byte against an exact Git commit."""
+"""Verify release ZIP payloads byte-for-byte against an exact Git commit."""
 import argparse
 import hashlib
 from pathlib import Path, PurePosixPath
 import subprocess
 import zipfile
+
+# ZIP folders that map to a different repo folder
+PREFIXES = {'revert-docs/': 'revert/docs/', 'gui/': 'kit/gui/'}
+
+
+def source_for(name, tracked):
+    for zp, rp in PREFIXES.items():
+        if name.startswith(zp):
+            return rp + name[len(zp):]
+    if name in tracked:
+        return name
+    candidates = [p for p in tracked if PurePosixPath(p).name == PurePosixPath(name).name]
+    assert len(candidates) == 1, (name, candidates)
+    return candidates[0]
 
 
 def verify(archive, commit):
@@ -16,19 +30,8 @@ def verify(archive, commit):
         assert len(names) == len(set(names)), 'duplicate ZIP members'
         for name in names:
             path = PurePosixPath(name)
-            assert not path.is_absolute() and '..' not in path.parts and '\\' not in name, name
-            folder, rel = name.split('/', 1)
-            assert folder in ('1', '2'), name
-            if rel == 'START-HERE.bat':
-                source = 'kits/' + folder + '/START-HERE.bat'
-            elif rel.startswith('policy/'):
-                source = rel
-            elif rel.startswith('revert-docs/'):
-                source = 'revert/docs/' + rel.split('/', 1)[1]
-            else:
-                candidates = [p for p in tracked if PurePosixPath(p).name == PurePosixPath(rel).name]
-                assert len(candidates) == 1, (name, candidates)
-                source = candidates[0]
+            assert not path.is_absolute() and '..' not in path.parts and chr(92) not in name, name
+            source = source_for(name, tracked)
             expected = subprocess.check_output(['git', 'show', commit + ':' + source])
             assert bundle.read(name) == expected, ('source mismatch', name, source)
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()

@@ -1,6 +1,6 @@
 # How it works
 
-Technical detail behind the Windows App Control layer, and the ESET layers. Read the
+Technical detail behind the Windows App Control block. Read the
 [README](../README.md) first for the user-facing description.
 
 ## The problem this solves
@@ -32,6 +32,23 @@ regardless of what the lists say.
 Optional vendors are **not** blocked by default because their certificate also signs software that clients use on
 purpose — NetSupport School, Impero/Netop and Veyon (schools), GoTo, Zoho, AOMEI, RealVNC, Famatech
 (Advanced IP Scanner), Kaseya, N-able, Ivanti. Pass `-IncludeOptional` to add them.
+
+### Keeping up with catalogue changes
+
+The `lolrmm-watch` workflow runs every Monday (or by hand from the Actions tab) and runs
+`build/Update-LolrmmBaseline.ps1` against the live catalogue. `data/lolrmm-baseline/` records the catalogue the
+repo was last reviewed against: its SHA256, every tool name and the
+skipped signers. When the hash changes, the workflow opens or refreshes one pull request from `bot/lolrmm-update`.
+The pull request's description lists:
+
+- tools that were added or removed
+- domains that are now blocked, or no longer blocked
+- App Control deny rules that were added or removed
+- new vendors that are on neither signer list and need a decision
+
+`policy/` is rebuilt only when the set of deny rules changes, because every rebuild gets a new version number
+and timestamp, which would show up as changes even when the rules are the same. Merging the pull request accepts
+the new baseline. Nothing is installed anywhere.
 
 ## The policy layout
 
@@ -142,56 +159,7 @@ Two behaviours worth remembering:
 - `CiTool --list-policies` needs administrator rights. Without them it returns `{"OperationResult":-2147024891}`,
   which the status view reports as "unknown — needs administrator rights" rather than as "not installed".
 
-## The ESET layers
+## The ESET layers (separate tool)
 
-These are optional and only apply to PCs running ESET (consumer: NOD32, Internet Security, Security Ultimate,
-"ESET Security").
-
-### Website list (`Get-LolrmmUrlList`)
-
-Turns the catalogue's tool domains into `eset-blocked-urls.txt` — roughly 406 masks, one per line, UTF-8 without a
-BOM — which you paste into ESET's **List of blocked addresses**.
-
-Mask rules it relies on (per ESET's help for "URL address list"): a leading `*.` also matches the bare domain, so
-`*.anydesk.com` covers `anydesk.com` and every subdomain; `*` matches any text and `?` a single character; no
-`http(s)://` prefix is needed.
-
-Safety filters that keep it from breaking ordinary browsing:
-
-- **Shared platforms are never blocked at their root** — `github.com`, `githubusercontent.com`, `google.com`,
-  `zoho.com`, `amazonaws.com`, `windows.net`, `cloudflare.com` and similar. A specific host *under* one of them is
-  kept, because that only blocks that host (one S3 bucket, `remotedesktop.google.com`).
-- Placeholders (`user_managed`) and malformed masks are skipped.
-- Entries already covered by a broader `*.domain` entry are folded into it.
-- The list does not accept raw IPs; those are written to `ips.txt` for reference only.
-
-`-ExtraDomain` adds download sites the catalogue only lists as a website — it has `*.net.anydesk.com` but not
-`anydesk.com`. `-ExcludeTool` and `-AllowDomain` leave a tool out entirely (TeamViewer, AnyDesk, Splashtop and RustDesk are excluded by default in the website generator; the two windows have independent choices).
-
-Entries that are remote-access related but also legitimately used — Sophos update servers, Freshchat widgets,
-Basecamp, Ninite, GoTo, Tailscale, ZeroTier, Zoho downloads — are included in the single `eset-blocked-urls.txt` file and marked optional in `url-review.csv`. Review these and remove services the client needs before import.
-
-Two entries worth knowing about, both deliberate: `*.support.services.microsoft.com` blocks **Quick Assist** and
-`*.remotedesktop.google.com` blocks **Chrome Remote Desktop**. Both are heavily abused by scammers. If a client
-genuinely relies on either, drop those lines.
-
-### HIPS path list (`Get-LolrmmHipsList`) — experimental
-
-An earlier phase of the project. Turns the catalogue into lists of install paths for ESET's HIPS rules, matching
-by path. It is read-only — it never touches ESET, runs `ecmd`, or changes a rule — and it is **not wired into
-either window**.
-
-Its limits are the reason the App Control layer exists: path rules only catch installs at known paths, so a
-portable or renamed copy slips through. Wildcard path behaviour on ESET 19.2 is also unverified. Treat this as
-experimental.
-
-**Importing HIPS rules is not built.** It needs the real HIPS-rule XML for that ESET build, which was never
-captured. The documented plan, if anyone wants it: add ONE rule by hand, run `ecmd /getcfg` before and after,
-diff, then generate an import with a backup and rollback step. **Never guess the XML.**
-
-### "Potentially unsafe applications"
-
-One manual toggle, and the backstop for tools that are unsigned or previously unknown: in ESET's advanced setup,
-search for `unsafe` and enable **detection of potentially unsafe applications**. ESET then flags known
-remote-access tools as soon as they are saved or opened. If it flags a tool you use on purpose, open the detection
-and choose **Create exclusion**.
+The optional ESET website list, the experimental HIPS path list and the "potentially unsafe applications"
+toggle are documented in their own repository: [remote-access-tool-blocker-eset](https://github.com/pupontech/remote-access-tool-blocker-eset).
