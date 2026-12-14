@@ -27,33 +27,33 @@ Get the zip file from the [Releases page](https://github.com/pupontech/remote-ac
 Click the zip file once, then click **Extract all** at the top of the window. In the window that opens, click
 **Extract**.
 
-<!-- PICTURE NEEDED: step-1.png, File Explorer with the downloaded zip file selected and Extract all marked -->
+![File Explorer with the downloaded zip file selected and Extract all marked](docs/images/step-1.png)
 
 ### 2. Open START-HERE
 
 In the new folder, double-click **START-HERE**. When Windows asks for permission, click **Yes**. The
 **Block the Remote-Access Programs** window opens.
 
-<!-- PICTURE NEEDED: step-2.png, the unzipped folder with the START-HERE file marked -->
+![The unzipped folder with the START-HERE file marked](docs/images/step-2.png)
 
 ### 3. Choose Block the programs
 
 Click **Block the programs**, then click **Start**.
 
-<!-- PICTURE NEEDED: step-3.png, the window with Block the programs picked and the Start button marked -->
+![The window with Block the programs picked and the Start button marked](docs/images/step-3.png)
 
 ### 4. Pick what to block
 
 A list opens. A tick means that program will be blocked. Untick any program your own IT person uses to help you.
 Then click **Block**.
 
-<!-- PICTURE NEEDED: step-4.png, the Block the programs list with TeamViewer, AnyDesk and RustDesk ticked and the Block button marked -->
+![The Block the programs list with TeamViewer, AnyDesk and RustDesk ticked and the Block button marked](docs/images/step-4.png)
 
 ### 5. Wait for it to finish
 
 Leave the window open until it says **Finished.** Then close any remote-control program that is still open.
 
-<!-- PICTURE NEEDED: step-5.png, the window at the end with Finished. and the status line marked -->
+![The window at the end with Finished. and the status line marked](docs/images/step-5.png)
 
 ## You are done when
 
