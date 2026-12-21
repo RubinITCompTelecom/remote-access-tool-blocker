@@ -1,3 +1,10 @@
+## 2026.12.21.1 - LOLRMM catalogue update (0754D6A1)
+
+- Built, checked by CI, merged and released automatically by the lolrmm-watch workflow. The App Control deny
+  rules changed; the release notes list which ones. Catalogue SHA256 0754D6A189FD3F5F4F4873E248E49973EC1BE8BB26062D9F60AB817E6BBEB33D.
+
+Not tested on a PC before release. Use Test mode first.
+
 ## 2026.12.10.5 - Old, revoked and unsigned ScreenConnect copies are blocked too
 
 - A file signed with an expired or revoked certificate was NOT blocked. Microsoft's AllowAll template, which the

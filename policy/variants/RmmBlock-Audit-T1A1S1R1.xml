@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <SiPolicy xmlns="urn:schemas-microsoft-com:sipolicy" PolicyType="Base Policy">
-  <VersionEx>1.2612.1020.2741</VersionEx>
+  <VersionEx>1.2612.2107.2941</VersionEx>
   <PolicyID>{2D13BFB7-4304-4847-9CDD-37820D3EE9B7}</PolicyID>
   <BasePolicyID>{2D13BFB7-4304-4847-9CDD-37820D3EE9B7}</BasePolicyID>
   <PlatformID>{2E07F7E4-194C-4D20-B7C9-6F44A6C5A234}</PlatformID>
@@ -147,9 +147,9 @@
     <Signer ID="ID_SIGNER_RMM_31" Name="ConnectWise, LLC (leaf)">
       <CertRoot Type="TBS" Value="EE87E0B6968C49806887874C952D0F6C1DAABA50D699FE8C5524103D7A3A82D1" />
     </Signer>
-    <Signer ID="ID_SIGNER_RMM_32" Name="ConnectWise, LLC (publisher)">
+    <Signer ID="ID_SIGNER_RMM_32" Name="Connectwise, LLC (publisher)">
       <CertRoot Type="TBS" Value="65B1D4076A89AE273F57E6EEEDECB3EAE129B4168F76FA7671914CDF461D542255C59D9B85B916AE0CA6FC0FCF7A8E64" />
-      <CertPublisher Value="ConnectWise, LLC" />
+      <CertPublisher Value="Connectwise, LLC" />
     </Signer>
     <Signer ID="ID_SIGNER_RMM_33" Name="Domotz Inc (leaf)">
       <CertRoot Type="TBS" Value="1F28243E790F8A14833AD151223E08AE287F8938156E2BD2809D91EB1B872EAD" />
@@ -189,11 +189,11 @@
       <CertPublisher Value="DUC FABULOUS CO.,LTD" />
     </Signer>
     <Signer ID="ID_SIGNER_RMM_44" Name="DUC FABULOUS CO.,LTD (publisher)">
-      <CertRoot Type="TBS" Value="49B229A10F850DE5B85110A0E0F59C48DD12B116C9AD236A3F16C5BDFBC968D5" />
+      <CertRoot Type="TBS" Value="39215F45CCDBD7A9CEBC5ECC75F1B01B5F88E49456B27A154C3CE6B37A7D1425059C1784B303B0F1E975A69C082EC6F7" />
       <CertPublisher Value="DUC FABULOUS CO.,LTD" />
     </Signer>
     <Signer ID="ID_SIGNER_RMM_45" Name="DUC FABULOUS CO.,LTD (publisher)">
-      <CertRoot Type="TBS" Value="39215F45CCDBD7A9CEBC5ECC75F1B01B5F88E49456B27A154C3CE6B37A7D1425059C1784B303B0F1E975A69C082EC6F7" />
+      <CertRoot Type="TBS" Value="49B229A10F850DE5B85110A0E0F59C48DD12B116C9AD236A3F16C5BDFBC968D5" />
       <CertPublisher Value="DUC FABULOUS CO.,LTD" />
     </Signer>
     <Signer ID="ID_SIGNER_RMM_46" Name="DWSNET srl (leaf)">
@@ -852,7 +852,7 @@
     </Setting>
     <Setting Provider="PolicyInfo" Key="Information" ValueName="Id">
       <Value>
-        <String>1.2612.1020.2741</String>
+        <String>1.2612.2107.2941</String>
       </Value>
     </Setting>
   </Settings>
